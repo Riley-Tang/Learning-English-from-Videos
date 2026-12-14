@@ -1,0 +1,9 @@
+{
+  "name": "脫口秀學單字",
+  "short_name": "脫口秀學單字",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f7f7f4",
+  "theme_color": "#13294b",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

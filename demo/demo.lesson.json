@@ -1,0 +1,856 @@
+{
+ "format": "standup-vocab-lesson",
+ "version": 1,
+ "lesson": {
+  "schema": 1,
+  "id": "demo-L1",
+  "transcript": "demo",
+  "title": "Demo — My Dentist Date",
+  "range": null,
+  "warmup": {
+   "keywords": [
+    "dating app",
+    "match",
+    "coffee",
+    "dentist"
+   ],
+   "prompt": "Look at the title and the keywords. What do you think happens in this story?"
+  },
+  "gist": {
+   "questions": [
+    {
+     "q": "What is the story mainly about?",
+     "options": [
+      "A bad haircut",
+      "A first date with a surprise",
+      "A trip to the beach",
+      "Losing a phone"
+     ],
+     "answer": 1
+    },
+    {
+     "q": "Who did the comedian meet for coffee?",
+     "options": [
+      "An old classmate",
+      "A famous singer",
+      "His dentist",
+      "His boss"
+     ],
+     "answer": 2
+    }
+   ]
+  },
+  "key_sentences": [
+   "s008",
+   "s009"
+  ],
+  "rewrite_sentence": "s008",
+  "excluded_sentences": [],
+  "targets": [
+   {
+    "id": "t1",
+    "text": "kept telling",
+    "sentence": "s002",
+    "word_range": [
+     2,
+     3
+    ],
+    "pos": "verb phrase (keep + V-ing)",
+    "zh": "一直跟（我）說",
+    "en_def": "to tell someone something again and again",
+    "collocations": [
+     "keep telling someone",
+     "keep asking",
+     "keep trying"
+    ],
+    "register": "neutral",
+    "role_in_joke": "Shows the pressure from friends that starts the whole story.",
+    "ccq": [
+     {
+      "q": "Did his friends say it only once?",
+      "answer": false
+     },
+     {
+      "q": "Did they say it many times?",
+      "answer": true
+     }
+    ],
+    "example_new": "My mom kept telling me to bring an umbrella."
+   },
+   {
+    "id": "t2",
+    "text": "put yourself out there",
+    "sentence": "s002",
+    "word_range": [
+     7,
+     10
+    ],
+    "pos": "idiom",
+    "zh": "勇敢踏出去、主動去認識人或嘗試",
+    "en_def": "to take a risk and let other people see or meet you",
+    "collocations": [
+     "really put yourself out there",
+     "need to put yourself out there",
+     "scared to put myself out there"
+    ],
+    "register": "informal",
+    "role_in_joke": "Friendly advice that sounds wise — the ending makes it ironic.",
+    "ccq": [
+     {
+      "q": "Is it about staying at home alone?",
+      "answer": false
+     },
+     {
+      "q": "Does it involve some risk?",
+      "answer": true
+     }
+    ],
+    "example_new": "Joining the debate club helped me put myself out there."
+   },
+   {
+    "id": "t3",
+    "text": "the whole thing",
+    "sentence": "s004",
+    "word_range": [
+     4,
+     6
+    ],
+    "pos": "noun phrase (spoken)",
+    "zh": "全套的、一應俱全（口語收尾）",
+    "en_def": "everything that is usually part of something",
+    "collocations": [
+     "the whole thing",
+     "the whole package",
+     "the whole point"
+    ],
+    "register": "informal",
+    "role_in_joke": "A quick list ending — shows how much effort he made.",
+    "ccq": [
+     {
+      "q": "Does it mean only one small part?",
+      "answer": false
+     },
+     {
+      "q": "Does it mean all of it?",
+      "answer": true
+     }
+    ],
+    "example_new": "She planned a party with cake, music, balloons — the whole thing."
+   },
+   {
+    "id": "t4",
+    "text": "got a match",
+    "sentence": "s005",
+    "word_range": [
+     6,
+     8
+    ],
+    "pos": "verb phrase (get + noun)",
+    "zh": "（交友軟體上）配對成功",
+    "en_def": "two people on a dating app both said yes to each other",
+    "collocations": [
+     "get a match",
+     "a perfect match",
+     "match with someone"
+    ],
+    "register": "informal",
+    "role_in_joke": "Builds hope before the surprise.",
+    "ccq": [
+     {
+      "q": "Did both people say yes?",
+      "answer": true
+     },
+     {
+      "q": "Is this about a football game?",
+      "answer": false
+     }
+    ],
+    "example_new": "I got three matches on the first day."
+   },
+   {
+    "id": "t5",
+    "text": "hit it off",
+    "sentence": "s006",
+    "word_range": [
+     1,
+     3
+    ],
+    "pos": "phrasal verb (idiom)",
+    "zh": "一見如故、很合得來",
+    "en_def": "to like each other quickly when you first meet",
+    "collocations": [
+     "hit it off right away",
+     "really hit it off",
+     "hit it off with someone"
+    ],
+    "register": "informal",
+    "role_in_joke": "Everything is going well — the audience expects a happy ending.",
+    "ccq": [
+     {
+      "q": "Did they fight?",
+      "answer": false
+     },
+     {
+      "q": "Did they like each other quickly?",
+      "answer": true
+     }
+    ],
+    "example_new": "My new classmate and I hit it off on the first day."
+   },
+   {
+    "id": "t6",
+    "text": "met up",
+    "sentence": "s007",
+    "word_range": [
+     2,
+     3
+    ],
+    "pos": "phrasal verb",
+    "zh": "（約好）見面",
+    "en_def": "to meet someone because you planned it",
+    "collocations": [
+     "meet up for coffee",
+     "meet up with friends",
+     "meet up later"
+    ],
+    "register": "informal",
+    "role_in_joke": "Moves the story from online to real life.",
+    "ccq": [
+     {
+      "q": "Was the meeting planned?",
+      "answer": true
+     },
+     {
+      "q": "Did they meet by accident?",
+      "answer": false
+     }
+    ],
+    "example_new": "Let's meet up after school."
+   },
+   {
+    "id": "t7",
+    "text": "wait a second",
+    "sentence": "s007",
+    "word_range": [
+     9,
+     11
+    ],
+    "pos": "expression",
+    "zh": "等一下（突然發現不對勁）",
+    "en_def": "said when you suddenly notice something surprising",
+    "collocations": [
+     "wait a second",
+     "hold on a second",
+     "just a second"
+    ],
+    "register": "informal",
+    "role_in_joke": "The pause right before the reveal.",
+    "ccq": [
+     {
+      "q": "Is he surprised?",
+      "answer": true
+     },
+     {
+      "q": "Does he really want to wait one second?",
+      "answer": false
+     }
+    ],
+    "example_new": "Wait a second — is that my jacket?"
+   },
+   {
+    "id": "t8",
+    "text": "ended up",
+    "sentence": "s008",
+    "word_range": [
+     1,
+     2
+    ],
+    "pos": "phrasal verb",
+    "zh": "最後竟然（落得）……",
+    "en_def": "to finally be in a place or situation that you did not plan",
+    "collocations": [
+     "end up doing",
+     "end up in",
+     "end up with"
+    ],
+    "register": "informal",
+    "role_in_joke": "Signals the unplanned result — the punchline comes right after it.",
+    "ccq": [
+     {
+      "q": "Did he plan this?",
+      "answer": false
+     },
+     {
+      "q": "Is it the final result?",
+      "answer": true
+     }
+    ],
+    "example_new": "We ended up staying until midnight."
+   },
+   {
+    "id": "t9",
+    "text": "on the bright side",
+    "sentence": "s009",
+    "word_range": [
+     0,
+     3
+    ],
+    "pos": "fixed phrase",
+    "zh": "往好處想",
+    "en_def": "used to talk about the good part of a bad situation",
+    "collocations": [
+     "on the bright side",
+     "look on the bright side",
+     "the downside"
+    ],
+    "register": "neutral",
+    "role_in_joke": "The tag: a silly 'good point' that adds a second laugh.",
+    "ccq": [
+     {
+      "q": "Is he talking about something good?",
+      "answer": true
+     },
+     {
+      "q": "Was the whole situation perfect?",
+      "answer": false
+     }
+    ],
+    "example_new": "I failed the test. On the bright side, I know what to study now."
+   }
+  ]
+ },
+ "transcript": {
+  "schema": 1,
+  "id": "demo",
+  "title": "Demo — My Dentist Date",
+  "duration": 31.0,
+  "sentences": [
+   {
+    "id": "s001",
+    "start": 0.5,
+    "end": 3.2,
+    "text": "So I finally downloaded a dating app last month.",
+    "words": [
+     {
+      "w": "So",
+      "start": 0.5,
+      "end": 0.64
+     },
+     {
+      "w": "I",
+      "start": 0.64,
+      "end": 0.71
+     },
+     {
+      "w": "finally",
+      "start": 0.71,
+      "end": 1.19
+     },
+     {
+      "w": "downloaded",
+      "start": 1.19,
+      "end": 1.88
+     },
+     {
+      "w": "a",
+      "start": 1.88,
+      "end": 1.95
+     },
+     {
+      "w": "dating",
+      "start": 1.95,
+      "end": 2.37
+     },
+     {
+      "w": "app",
+      "start": 2.37,
+      "end": 2.58
+     },
+     {
+      "w": "last",
+      "start": 2.58,
+      "end": 2.85
+     },
+     {
+      "w": "month.",
+      "start": 2.85,
+      "end": 3.2
+     }
+    ],
+    "gap_after": 0.2
+   },
+   {
+    "id": "s002",
+    "start": 3.4,
+    "end": 6.8,
+    "text": "My friends kept telling me, you gotta put yourself out there.",
+    "words": [
+     {
+      "w": "My",
+      "start": 3.4,
+      "end": 3.54
+     },
+     {
+      "w": "friends",
+      "start": 3.54,
+      "end": 4.02
+     },
+     {
+      "w": "kept",
+      "start": 4.02,
+      "end": 4.3
+     },
+     {
+      "w": "telling",
+      "start": 4.3,
+      "end": 4.79
+     },
+     {
+      "w": "me,",
+      "start": 4.79,
+      "end": 4.93
+     },
+     {
+      "w": "you",
+      "start": 4.93,
+      "end": 5.13
+     },
+     {
+      "w": "gotta",
+      "start": 5.13,
+      "end": 5.48
+     },
+     {
+      "w": "put",
+      "start": 5.48,
+      "end": 5.69
+     },
+     {
+      "w": "yourself",
+      "start": 5.69,
+      "end": 6.24
+     },
+     {
+      "w": "out",
+      "start": 6.24,
+      "end": 6.45
+     },
+     {
+      "w": "there.",
+      "start": 6.45,
+      "end": 6.8
+     }
+    ],
+    "gap_after": 0.2
+   },
+   {
+    "id": "s003",
+    "start": 7.0,
+    "end": 10.2,
+    "text": "So I spent like three hours picking the perfect photo.",
+    "words": [
+     {
+      "w": "So",
+      "start": 7.0,
+      "end": 7.15
+     },
+     {
+      "w": "I",
+      "start": 7.15,
+      "end": 7.22
+     },
+     {
+      "w": "spent",
+      "start": 7.22,
+      "end": 7.58
+     },
+     {
+      "w": "like",
+      "start": 7.58,
+      "end": 7.87
+     },
+     {
+      "w": "three",
+      "start": 7.87,
+      "end": 8.24
+     },
+     {
+      "w": "hours",
+      "start": 8.24,
+      "end": 8.6
+     },
+     {
+      "w": "picking",
+      "start": 8.6,
+      "end": 9.11
+     },
+     {
+      "w": "the",
+      "start": 9.11,
+      "end": 9.33
+     },
+     {
+      "w": "perfect",
+      "start": 9.33,
+      "end": 9.84
+     },
+     {
+      "w": "photo.",
+      "start": 9.84,
+      "end": 10.2
+     }
+    ],
+    "gap_after": 0.2
+   },
+   {
+    "id": "s004",
+    "start": 10.4,
+    "end": 13.0,
+    "text": "Good lighting, nice shirt, the whole thing.",
+    "words": [
+     {
+      "w": "Good",
+      "start": 10.4,
+      "end": 10.71
+     },
+     {
+      "w": "lighting,",
+      "start": 10.71,
+      "end": 11.32
+     },
+     {
+      "w": "nice",
+      "start": 11.32,
+      "end": 11.62
+     },
+     {
+      "w": "shirt,",
+      "start": 11.62,
+      "end": 12.01
+     },
+     {
+      "w": "the",
+      "start": 12.01,
+      "end": 12.24
+     },
+     {
+      "w": "whole",
+      "start": 12.24,
+      "end": 12.62
+     },
+     {
+      "w": "thing.",
+      "start": 12.62,
+      "end": 13.0
+     }
+    ],
+    "gap_after": 0.2
+   },
+   {
+    "id": "s005",
+    "start": 13.2,
+    "end": 16.4,
+    "text": "And after a week, I finally got a match.",
+    "words": [
+     {
+      "w": "And",
+      "start": 13.2,
+      "end": 13.52
+     },
+     {
+      "w": "after",
+      "start": 13.52,
+      "end": 14.05
+     },
+     {
+      "w": "a",
+      "start": 14.05,
+      "end": 14.16
+     },
+     {
+      "w": "week,",
+      "start": 14.16,
+      "end": 14.59
+     },
+     {
+      "w": "I",
+      "start": 14.59,
+      "end": 14.69
+     },
+     {
+      "w": "finally",
+      "start": 14.69,
+      "end": 15.44
+     },
+     {
+      "w": "got",
+      "start": 15.44,
+      "end": 15.76
+     },
+     {
+      "w": "a",
+      "start": 15.76,
+      "end": 15.87
+     },
+     {
+      "w": "match.",
+      "start": 15.87,
+      "end": 16.4
+     }
+    ],
+    "gap_after": 0.2
+   },
+   {
+    "id": "s006",
+    "start": 16.6,
+    "end": 19.8,
+    "text": "We hit it off right away, we talked for hours.",
+    "words": [
+     {
+      "w": "We",
+      "start": 16.6,
+      "end": 16.78
+     },
+     {
+      "w": "hit",
+      "start": 16.78,
+      "end": 17.06
+     },
+     {
+      "w": "it",
+      "start": 17.06,
+      "end": 17.24
+     },
+     {
+      "w": "off",
+      "start": 17.24,
+      "end": 17.51
+     },
+     {
+      "w": "right",
+      "start": 17.51,
+      "end": 17.97
+     },
+     {
+      "w": "away,",
+      "start": 17.97,
+      "end": 18.34
+     },
+     {
+      "w": "we",
+      "start": 18.34,
+      "end": 18.52
+     },
+     {
+      "w": "talked",
+      "start": 18.52,
+      "end": 19.07
+     },
+     {
+      "w": "for",
+      "start": 19.07,
+      "end": 19.34
+     },
+     {
+      "w": "hours.",
+      "start": 19.34,
+      "end": 19.8
+     }
+    ],
+    "gap_after": 0.2
+   },
+   {
+    "id": "s007",
+    "start": 20.0,
+    "end": 23.0,
+    "text": "Then we met up for coffee and I'm like, wait a second.",
+    "words": [
+     {
+      "w": "Then",
+      "start": 20.0,
+      "end": 20.29
+     },
+     {
+      "w": "we",
+      "start": 20.29,
+      "end": 20.44
+     },
+     {
+      "w": "met",
+      "start": 20.44,
+      "end": 20.66
+     },
+     {
+      "w": "up",
+      "start": 20.66,
+      "end": 20.8
+     },
+     {
+      "w": "for",
+      "start": 20.8,
+      "end": 21.02
+     },
+     {
+      "w": "coffee",
+      "start": 21.02,
+      "end": 21.46
+     },
+     {
+      "w": "and",
+      "start": 21.46,
+      "end": 21.68
+     },
+     {
+      "w": "I'm",
+      "start": 21.68,
+      "end": 21.9
+     },
+     {
+      "w": "like,",
+      "start": 21.9,
+      "end": 22.2
+     },
+     {
+      "w": "wait",
+      "start": 22.2,
+      "end": 22.49
+     },
+     {
+      "w": "a",
+      "start": 22.49,
+      "end": 22.56
+     },
+     {
+      "w": "second.",
+      "start": 22.56,
+      "end": 23.0
+     }
+    ],
+    "gap_after": 0.2
+   },
+   {
+    "id": "s008",
+    "start": 23.2,
+    "end": 26.6,
+    "text": "I ended up on a date with my dentist.",
+    "words": [
+     {
+      "w": "I",
+      "start": 23.2,
+      "end": 23.32
+     },
+     {
+      "w": "ended",
+      "start": 23.32,
+      "end": 23.93
+     },
+     {
+      "w": "up",
+      "start": 23.93,
+      "end": 24.17
+     },
+     {
+      "w": "on",
+      "start": 24.17,
+      "end": 24.41
+     },
+     {
+      "w": "a",
+      "start": 24.41,
+      "end": 24.54
+     },
+     {
+      "w": "date",
+      "start": 24.54,
+      "end": 25.02
+     },
+     {
+      "w": "with",
+      "start": 25.02,
+      "end": 25.51
+     },
+     {
+      "w": "my",
+      "start": 25.51,
+      "end": 25.75
+     },
+     {
+      "w": "dentist.",
+      "start": 25.75,
+      "end": 26.6
+     }
+    ],
+    "gap_after": 0.9
+   },
+   {
+    "id": "s009",
+    "start": 27.5,
+    "end": 30.4,
+    "text": "On the bright side, I'm never gonna miss a cleaning again.",
+    "words": [
+     {
+      "w": "On",
+      "start": 27.5,
+      "end": 27.63
+     },
+     {
+      "w": "the",
+      "start": 27.63,
+      "end": 27.82
+     },
+     {
+      "w": "bright",
+      "start": 27.82,
+      "end": 28.19
+     },
+     {
+      "w": "side,",
+      "start": 28.19,
+      "end": 28.45
+     },
+     {
+      "w": "I'm",
+      "start": 28.45,
+      "end": 28.63
+     },
+     {
+      "w": "never",
+      "start": 28.63,
+      "end": 28.95
+     },
+     {
+      "w": "gonna",
+      "start": 28.95,
+      "end": 29.27
+     },
+     {
+      "w": "miss",
+      "start": 29.27,
+      "end": 29.52
+     },
+     {
+      "w": "a",
+      "start": 29.52,
+      "end": 29.58
+     },
+     {
+      "w": "cleaning",
+      "start": 29.58,
+      "end": 30.08
+     },
+     {
+      "w": "again.",
+      "start": 30.08,
+      "end": 30.4
+     }
+    ],
+    "gap_after": 0.6
+   }
+  ]
+ },
+ "video": {
+  "name": "demo.mp4",
+  "size": 4814318,
+  "duration": 31.0
+ }
+}
