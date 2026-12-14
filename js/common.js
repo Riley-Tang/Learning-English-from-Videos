@@ -211,13 +211,13 @@ SV.SELF_ITEMS = [
 SV.exportStudentCSV = function (state) {
   const st = state.student;
   const head = ['姓名', '班級', '座號', '課程', '聽打難度', '聽打正確率(%)', '聽打字數', '接近', '錯/漏', '看答案次數',
-    'CCQ正確率(%)', '最常錯的詞', ...SV.SELF_ITEMS.map(x => '自評:' + x[1]), '加入詞彙本', '預測', '改寫句', '小段子', '完成時間'];
+    '理解題正確率(%)', 'CCQ正確率(%)', '最常錯的詞', ...SV.SELF_ITEMS.map(x => '自評:' + x[1]), '加入詞彙本', '預測', '改寫句', '小段子', '完成時間'];
   const rows = [head];
   for (const [lid, L] of Object.entries(state.lessons)) {
     const sum = SV.summarizeLesson(L);
     rows.push([st.name, st.class, st.seat, L.title || lid, Object.keys(sum.levels).join('/'),
       sum.accuracy == null ? '' : Math.round(sum.accuracy * 100), sum.total, sum.close, sum.wrong + sum.missing, sum.hints,
-      sum.ccqRate == null ? '' : Math.round(sum.ccqRate * 100), sum.topMissed.slice(0, 3).map(x => x[0]).join(' / '),
+      (L.gist && L.gist.score != null) ? Math.round(L.gist.score * 100) : '', sum.ccqRate == null ? '' : Math.round(sum.ccqRate * 100), sum.topMissed.slice(0, 3).map(x => x[0]).join(' / '),
       ...SV.SELF_ITEMS.map(x => ({ yes: 'yes', soso: 'so-so', no: 'no' }[(L.self || {})[x[0]]] || '')),
       state.notebook.filter(n => n.lesson === lid).length,
       L.prediction || '', (L.production || {}).rewrite || '', (L.production || {}).joke || '', L.completedAt || '']);

@@ -217,45 +217,80 @@
     ));
   }
 
-  /* ================= 2 聽大意 ================= */
-  function stepGist(box) {
-    const first = D.sentences[0], last = D.sentences[D.sentences.length - 1];
-    const playAll = () => player.play(first.start, last.end);
-    spaceAction = () => (videoEl.paused ? playAll() : player.stop());
+  /* ================= 2 聽大意（分段播放、每段後作答） ================= */
+  function gistSegments() {
     const qs = (D.lesson.gist || {}).questions || [];
-    L.gist = L.gist || {}; L.gist.answers = L.gist.answers || [];
-    const card = h('div', { class: 'card' },
+    const order = Object.fromEntries(D.sentences.map((s, i) => [s.id, i]));
+    const afters = [...new Set(qs.filter(q => q.after && order[q.after] != null).map(q => q.after))].sort((x, y) => order[x] - order[y]);
+    const segs = [];
+    let from = 0;
+    for (const id of afters) {
+      const to = order[id];
+      segs.push({ start: D.sentences[from].start, end: D.sentences[to].end, qi: qs.map((q, i) => q.after === id ? i : -1).filter(i => i >= 0) });
+      from = to + 1;
+    }
+    const rest = qs.map((q, i) => (!q.after || order[q.after] == null) ? i : -1).filter(i => i >= 0);
+    if (from < D.sentences.length) segs.push({ start: D.sentences[from].start, end: D.sentences[D.sentences.length - 1].end, qi: [] });
+    if (rest.length) {
+      if (segs.length && !segs[segs.length - 1].qi.length) segs[segs.length - 1].qi = rest;
+      else segs.push({ start: D.sentences[0].start, end: D.sentences[D.sentences.length - 1].end, qi: rest, whole: true });
+    }
+    if (!segs.length) segs.push({ start: D.sentences[0].start, end: D.sentences[D.sentences.length - 1].end, qi: [] });
+    return { qs, segs };
+  }
+  function stepGist(box) {
+    const { qs, segs } = gistSegments();
+    const G = L.gist = L.gist || {};
+    G.answers = G.answers || []; G.checkedQ = G.checkedQ || {};
+    G.seg = Math.min(G.seg || 0, segs.length - 1);
+    const head = h('div', { class: 'card' },
       h('h2', {}, '2. 聽大意'),
-      h('p', {}, '完整看一次，先不要開字幕。只要抓大意，聽不懂每個字沒關係。'),
-      h('div', { class: 'row' }, playBtn('播放整段', playAll), h('button', { class: 'ghost', onclick: () => player.stop() }, '⏸ 停止')));
-    box.append(card);
-    const qbox = h('div', { class: 'card' });
-    box.append(qbox);
+      h('p', {}, segs.length > 1 ? `影片分成 ${segs.length} 段，每看完一段就回答那一段的問題。先不要開字幕，聽不懂每個字沒關係。` : '完整看一次，先不要開字幕。只要抓大意，聽不懂每個字沒關係。'),
+      h('div', { class: 'chips' }, segs.map((sg, k) => {
+        const done = sg.qi.length ? sg.qi.every(i => G.checkedQ[i]) : k < G.seg;
+        return h('button', { class: 'chip' + (done ? ' ok' : ''), 'aria-current': k === G.seg ? 'step' : null, style: k === G.seg ? 'border-color:var(--accent);font-weight:700' : '',
+          onclick: () => { G.seg = k; save(); player.stop(); draw(); } }, `${done ? '✓ ' : ''}第 ${k + 1} 段`);
+      })));
+    const area = h('div', { class: 'card' });
+    box.append(head, area);
     const draw = () => {
-      qbox.replaceChildren(h('h3', {}, '看完後回答'));
-      qs.forEach((q, qi) => {
-        const chosen = L.gist.answers[qi];
-        qbox.append(h('p', { class: 'en' }, h('b', {}, `${qi + 1}. `), q.q),
+      head.querySelectorAll('.chips button').forEach((b, k) => { b.style.cssText = k === G.seg ? 'border-color:var(--accent);font-weight:700' : ''; });
+      const sg = segs[G.seg];
+      const play = () => player.play(sg.start, sg.end);
+      spaceAction = () => (videoEl.paused ? play() : player.stop());
+      const parts = [
+        h('div', { class: 'row' }, h('b', {}, sg.whole ? '整段影片' : `第 ${G.seg + 1} / ${segs.length} 段`),
+          h('span', { class: 'small muted' }, `${Math.floor(sg.start / 60)}:${String(Math.floor(sg.start % 60)).padStart(2, '0')}–${Math.floor(sg.end / 60)}:${String(Math.floor(sg.end % 60)).padStart(2, '0')}`),
+          h('span', { class: 'grow' }), playBtn(sg.whole ? '播放整段' : '播放這一段', play), h('button', { class: 'ghost', onclick: () => player.stop() }, '⏸ 停止')),
+      ];
+      sg.qi.forEach((qi, n) => {
+        const q = qs[qi], chosen = G.answers[qi], checked = !!G.checkedQ[qi];
+        parts.push(h('p', { class: 'en', style: 'margin-top:1rem' }, h('b', {}, `Q${n + 1}. `), q.q),
           h('div', { class: 'choice en', role: 'group' }, q.options.map((o, oi) => {
-            let cls = chosen === oi ? 'chosen' : '';
-            if (L.gist.checked) cls = oi === q.answer && chosen === oi ? 'right' : chosen === oi ? 'wrongpick' : '';
-            return h('button', { class: cls, 'aria-pressed': String(chosen === oi), disabled: !!L.gist.checked,
-              onclick: () => { L.gist.answers[qi] = oi; save(); draw(); } }, String.fromCharCode(65 + oi) + '. ' + o);
+            let cls = '';
+            if (checked) cls = oi === q.answer && chosen === oi ? 'right' : chosen === oi ? 'wrongpick' : '';
+            return h('button', { class: cls, 'aria-pressed': String(chosen === oi), disabled: checked,
+              onclick: () => { G.answers[qi] = oi; save(); draw(); } }, String.fromCharCode(65 + oi) + '. ' + o);
           })));
-        if (L.gist.checked && chosen !== q.answer) qbox.append(h('p', { class: 'small' }, '正確答案：', String.fromCharCode(65 + q.answer)));
+        if (checked) parts.push(h('p', { class: 'small ' + (chosen === q.answer ? 'okmsg' : 'warn') }, chosen === q.answer ? '✓ 答對了' : `✗ 正確答案是 ${String.fromCharCode(65 + q.answer)}`));
       });
-      if (!qs.length) qbox.append(h('p', { class: 'muted' }, '這課沒有選擇題。'));
-      else if (!L.gist.checked) {
-        const all = qs.every((_, i) => L.gist.answers[i] != null);
-        qbox.append(h('div', { class: 'row' }, h('button', { class: 'primary', disabled: !all, onclick: () => { L.gist.checked = true; save(); draw(); } }, '對答案'),
-          all ? null : h('span', { class: 'small muted' }, '每題都選好才能對答案')));
-      } else {
-        const ok = qs.filter((q, i) => L.gist.answers[i] === q.answer).length;
-        L.gist.score = ok / qs.length; save();
-        qbox.append(h('p', { class: ok === qs.length ? 'okmsg' : '' }, `答對 ${ok} / ${qs.length} 題`),
-          h('button', { class: 'ghost small', onclick: () => { L.gist.checked = false; L.gist.answers = []; save(); draw(); } }, '重新作答'));
+      const allChosen = sg.qi.every(i => G.answers[i] != null), allChecked = sg.qi.every(i => G.checkedQ[i]);
+      const nav = [];
+      if (sg.qi.length && !allChecked) nav.push(h('button', { class: 'primary', disabled: !allChosen, onclick: () => { sg.qi.forEach(i => { G.checkedQ[i] = true; }); score(); save(); renderStep(); } }, '對答案'),
+        allChosen ? null : h('span', { class: 'small muted' }, '每題都選好才能對答案'));
+      if (!sg.qi.length || allChecked) {
+        if (G.seg < segs.length - 1) nav.push(h('button', { class: 'primary', onclick: () => { G.seg++; save(); player.stop(); draw(); player.play(segs[G.seg].start, segs[G.seg].end); } }, '下一段 ▶'));
+        else nav.push(h('button', { class: 'primary', onclick: () => goStep(2) }, '全部看完，下一步 →'));
       }
-      qbox.append(h('p', { class: 'small muted' }, '💬 觀眾在哪裡笑、為什麼笑？老師會在課堂上和大家討論。'));
+      if (sg.qi.length && allChecked) nav.push(h('button', { class: 'ghost small', onclick: () => { sg.qi.forEach(i => { delete G.checkedQ[i]; delete G.answers[i]; }); score(); save(); renderStep(); } }, '這段重新作答'));
+      parts.push(h('div', { class: 'row', style: 'margin-top:1rem' }, nav));
+      if (G.seg === segs.length - 1) parts.push(h('p', { class: 'small muted' }, '💬 觀眾在哪裡笑、為什麼笑？老師會在課堂上和大家討論。'));
+      area.replaceChildren(...parts);
+    };
+    const score = () => {
+      const done = Object.keys(G.checkedQ).map(Number);
+      G.score = done.length ? done.filter(i => G.answers[i] === qs[i].answer).length / done.length : null;
+      G.checked = qs.length > 0 && qs.every((_, i) => G.checkedQ[i]);
     };
     draw();
   }
@@ -589,6 +624,7 @@
       h('div', {},
         h('span', { class: 'stat' }, h('b', {}, pct(sum.accuracy)), '聽打正確率'),
         h('span', { class: 'stat' }, h('b', {}, sum.total), '聽打字數'),
+        h('span', { class: 'stat' }, h('b', {}, pct((L.gist || {}).score)), '理解題正確率'),
         h('span', { class: 'stat' }, h('b', {}, pct(sum.ccqRate)), '是非題正確率'),
         h('span', { class: 'stat' }, h('b', {}, sum.hints), '看答案次數'),
         h('span', { class: 'stat' }, h('b', {}, `${added}/${D.targets.length}`), '加入詞彙本')),

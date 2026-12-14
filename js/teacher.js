@@ -290,7 +290,8 @@
           h('h2', { class: 'en grow' }, T.title),
           h('button', { class: 'ghost', onclick: () => { player.stop(); P.stage = 'proofread'; saveProject(); renderProofread(); } }, '✎ 修改逐字稿')),
         h('div', { class: 'video-wrap' }, video),
-        h('p', { class: 'small muted' }, '在句子上「拖曳」選取詞塊（或點第一個字，再按住 Shift 點最後一個字）；點黃色的字可以打開那個詞塊。'),
+        h('p', { class: 'small muted' }, '在句子上「拖曳」選取詞塊（或點第一個字，再按住 Shift 點最後一個字）；點黃色的字可以打開那個詞塊。',
+          h('br'), h('span', { class: 'tw lv3' }, '藍色虛線'), '＝第三級　', h('span', { class: 'tw lv4' }, '紫色底線'), '＝第四級（大考中心詞彙表）'),
         h('div', { class: 'card', id: 'selbar', style: 'position:sticky;top:0;z-index:3;margin:.4rem 0;min-height:6.2em' }),
         h('div', { class: 'transcript', id: 'transcript' })),
       h('section', { id: 'side' })));
@@ -313,11 +314,14 @@
       const stext = h('div', { class: 'stext en', 'data-s': s.id });
       s.words.forEach((w, i) => {
         const t = targetAt(s.id, i);
-        stext.append(h('span', { class: 'tw' + (t ? ' tgt' : ''), 'data-s': s.id, 'data-i': i, title: t ? t.text : null }, w.w), ' ');
+        const lv = Levels.of(w.w);
+        stext.append(h('span', { class: 'tw' + (t ? ' tgt' : '') + (lv === 3 || lv === 4 ? ' lv' + lv : ''), 'data-s': s.id, 'data-i': i,
+          title: t ? t.text : lv ? `第 ${lv} 級` : null }, w.w), ' ');
       });
       const tb = (label, on, fn, title) => h('button', { 'aria-pressed': String(!!on), title, onclick: fn }, label);
       return h('div', { class: 'sent' + (inRange(si) ? '' : ' out') + (ex.has(s.id) ? ' excluded' : '') + (key.has(s.id) ? ' key' : ''), id: 'row-' + s.id },
-        h('div', { class: 'time' }, s.id, h('br'), fmt(s.start)),
+        h('div', { class: 'time' }, s.id, h('br'), fmt(s.start),
+          lesson.gist.questions.some(q => q.after === s.id) ? h('div', { class: 'qmark', title: '這句播完後出理解題' }, '❓ 出題') : null),
         stext,
         h('div', { class: 'tools' },
           h('button', { onclick: () => player.play(s.start, s.end), title: '播放這句' }, '▶'),
@@ -414,7 +418,7 @@
   function drawSide() {
     const side = $('#side');
     const st = side.scrollTop;
-    side.replaceChildren(secInfo(), secWarmup(), secGist(), secTargetsCard(), secAI(), secExport());
+    side.replaceChildren(secAI(), secInfo(), secWarmup(), secGist(), secTargetsCard(), secExport());
     drawTargets(); drawSelbar();
     side.scrollTop = st;
   }
@@ -443,25 +447,31 @@
       inputField('暖身提問', lesson.warmup, 'prompt', { en: true }));
   }
   function secGist() {
-    const box = h('div', { class: 'card' }, h('h2', {}, '③ 聽大意選擇題'));
+    const box = h('div', { class: 'card' }, h('h2', {}, '③ 分段理解題'),
+      h('p', { class: 'small muted' }, '學生看完一段影片就回答那一段的題目。「出題時間」選「整段看完後」的題目，會在最後一起作答。'));
+    const sents = lessonSentences();
     lesson.gist.questions.forEach((q, qi) => {
       const ansSel = h('select', { 'aria-label': '正確答案', onchange: e => { q.answer = +e.target.value; saveDraft(); } });
       const fillAns = () => { ansSel.replaceChildren(...q.options.map((o, i) => h('option', { value: i, selected: i === q.answer }, `${String.fromCharCode(65 + i)}. ${o}`))); };
       fillAns();
+      const afterSel = h('select', { 'aria-label': '出題時間', onchange: e => { q.after = e.target.value || null; changed(); } },
+        h('option', { value: '', selected: !q.after }, '整段看完後'),
+        sents.map(s => h('option', { value: s.id, selected: q.after === s.id }, `${s.id}（${fmt(s.end)}）${s.text.slice(0, 40)} 之後`)));
       box.append(h('div', { class: 'target-item', style: 'padding:.5rem .8rem' },
+        h('label', { class: 'field' }, h('span', {}, '出題時間：播完哪一句之後'), afterSel),
         inputField(`第 ${qi + 1} 題`, q, 'q', { en: true }),
         h('label', { class: 'field' }, h('span', {}, '選項（一行一個）'), h('textarea', { class: 'en', rows: 4, value: q.options.join('\n'),
           oninput: e => { q.options = e.target.value.split('\n').map(x => x.trim()).filter(Boolean); if (q.answer >= q.options.length) q.answer = 0; fillAns(); saveDraft(); } })),
         h('div', { class: 'row' }, h('span', {}, '正確答案'), h('div', { class: 'grow' }, ansSel),
           h('button', { class: 'danger', onclick: () => { lesson.gist.questions.splice(qi, 1); changed(); } }, '刪除'))));
     });
-    box.append(h('button', { onclick: () => { lesson.gist.questions.push({ q: '', options: [], answer: 0 }); changed(); } }, '＋ 新增題目'),
+    box.append(h('button', { onclick: () => { lesson.gist.questions.push({ q: '', options: [], answer: 0, after: null }); changed(); } }, '＋ 新增題目'),
       h('p', { class: 'small muted' }, '「觀眾為什麼笑？」由老師在課堂上口頭討論，程式裡不放。'));
     return box;
   }
   function secTargetsCard() {
     return h('div', { class: 'card' }, h('h2', {}, '④ 目標詞塊 ', h('span', { id: 'tcount', class: 'small' })),
-      h('p', { class: 'small muted' }, '在左邊逐字稿選字後按「設為目標詞塊」。空白欄位可以用下面的「AI 草稿」一次補齊。'),
+      h('p', { class: 'small muted' }, '在左邊逐字稿選字後按「設為目標詞塊」。L3、L4 是大考中心詞彙表的級別。'),
       h('div', { id: 'targets' }));
   }
   const incomplete = t => REQUIRED.some(k => !String(t[k] || '').trim()) || t.ccq.some(c => !c.q.trim());
@@ -477,7 +487,7 @@
       const s = byId(t.sentence);
       const reg = h('select', { onchange: e => { t.register = e.target.value; saveDraft(); } },
         ['slang', 'informal', 'neutral'].map(v => h('option', { value: v, selected: t.register === v }, v)));
-      d.append(h('summary', {}, h('span', { class: 'en' }, t.text), h('span', { class: 'small muted' }, `${t.sentence}・${t.zh || ''}`)),
+      d.append(h('summary', {}, h('span', { class: 'en' }, t.text), Levels.ofPhrase(t.text) ? h('span', { class: 'lvbadge lvb' + Levels.ofPhrase(t.text) }, `L${Levels.ofPhrase(t.text)}`) : null, h('span', { class: 'small muted' }, `${t.sentence}・${t.zh || ''}`)),
         h('div', { class: 'body' },
           h('p', { class: 'small en muted' }, s ? s.text : '（找不到句子）'),
           h('div', { class: 'row' },
@@ -503,29 +513,65 @@
   }
 
   /* ---------- AI 草稿 ---------- */
-  function buildPrompt() {
+  function lessonSentences() {
     const ex = new Set(lesson.excluded_sentences);
-    const lines = T.sentences.filter((s, i) => inRange(i) && !ex.has(s.id)).map(s => `[${s.id} ${s.start.toFixed(1)}-${s.end.toFixed(1)}] ${s.text}`);
-    const have = lesson.targets.length
-      ? `我已經選好以下詞塊，請為每一個補齊欄位（text 與 sentence 照抄，不要改）：\n${lesson.targets.map(t => `- "${t.text}"（${t.sentence}）`).join('\n')}\n如果總數少於 8 個，可以再補幾個，補到 8–12 個。`
-      : '請挑出 8–12 個最值得學的「詞塊」，優先順序：常見搭配詞、片語動詞、虛化動詞片語（make / get / take …）、對理解笑點關鍵的字。避開罕見專有名詞與粗話。';
-    return `以下是一段英文脫口秀逐字稿（每行格式：[句子編號 開始秒-結束秒] 句子）。學生是台灣高中／大學 EFL 學生，程度 CEFR B1–B2。
-${have}
-text 必須和逐字稿裡的字完全相同、而且是連續的字；sentence 填句子編號。
+    return T.sentences.filter((s, i) => inRange(i) && !ex.has(s.id));
+  }
+  /** 逐字稿中屬於某一級的字（去重、保留第一次出現的句子） */
+  function levelWords(lv) {
+    const seen = new Map();
+    for (const s of lessonSentences()) for (const w of s.words) {
+      const k = w.w.toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, '');
+      if (k && !seen.has(k) && Levels.of(k) === lv) seen.set(k, s.id);
+    }
+    return [...seen].map(([w, sid]) => `${w}(${sid})`);
+  }
+  function buildPrompt() {
+    const lines = lessonSentences().map(s => `[${s.id} ${s.start.toFixed(1)}-${s.end.toFixed(1)}] ${s.text}`);
+    const kept = lesson.targets.length
+      ? `\n老師已經選好下列詞塊，請保留（text 與 sentence 照抄）並補齊欄位，再補足到 8–12 個：\n${lesson.targets.map(t => `- "${t.text}"（${t.sentence}）`).join('\n')}\n`
+      : '';
+    return `你是台灣高中英文老師的備課助手。以下是一段英文脫口秀影片的逐字稿（每行格式：[句子編號 開始秒-結束秒] 句子）。學生是台灣高中生，程度 CEFR B1–B2。請幫我設計一整課教材，老師只負責檢查品質。
+
+【1. 目標詞塊 targets：8–12 個】
+選字原則（依優先順序）：
+(a) 優先選含有大考中心《高中英文參考詞彙表》第三、四級單字的詞塊。下面已列出逐字稿中屬於第三、四級的字，請優先從這些字挑。
+(b) 和這部影片主題密切相關、理解內容不可缺少的字詞；這類字就算不在第三、四級也可以選，但第五、六級或表外的字最多 3 個。
+(c) 以「詞塊」為單位：盡量選包含該字的常見搭配詞、片語動詞或固定說法（例如 make a decision、end up），而不只是單字。
+避開：第一、二級的簡單字（除非是片語的一部分）、專有名詞、粗話。
+text 必須和逐字稿裡的字完全相同、而且是同一句裡連續的字；sentence 填句子編號。
+${kept}
+【2. 暖身】warmup_keywords：3–5 個暖身關鍵字（不要洩漏笑點）；warmup_prompt：一句簡單的英文暖身提問。
+
+【3. 分段理解題 segments】依內容轉折把影片分成 3–5 段（每段約 30–90 秒），after 填該段「最後一句」的句子編號（依時間順序）。每段出 1–2 題四選一的英文選擇題，考這一段的內容大意或重要細節，不要考單字定義，用 B1 程度的英文。answer 是正確選項的索引（從 0 起算），各題的正確答案位置要分散。
+
+【4. 重點句】key_sentences：2–4 個最重要或笑點所在的句子編號；rewrite_sentence：1 個最適合讓學生改寫成「關於自己」版本的句子編號。
+
+【5. 不適合的內容】excluded_sentences：含粗話、歧視或不適合高中生的句子編號，沒有就給空陣列。
+
+【6. 標題】title：簡短的英文課程標題。
 
 只輸出一個 JSON 物件，不要其他文字，格式如下：
 {
+  "title": "",
   "targets": [
     {"text": "", "sentence": "s001", "pos": "", "zh": "（繁體中文意思）", "en_def": "（簡單英文定義）",
      "collocations": ["", "", ""], "register": "slang | informal | neutral",
-     "role_in_joke": "（繁體中文，說明它在段子裡的作用）",
+     "role_in_joke": "（繁體中文，說明它在段子或內容裡的作用）",
      "ccq": [{"q": "", "answer": true}, {"q": "", "answer": false}],
-     "example_new": "（換一個情境的例句）"}
+     "example_new": "（換一個情境、貼近台灣高中生生活的例句）"}
   ],
-  "warmup_keywords": ["3–5 個暖身關鍵字，不要直接洩漏笑點"],
-  "gist_questions": [{"q": "", "options": ["", "", "", ""], "answer": 0}]
+  "warmup_keywords": [],
+  "warmup_prompt": "",
+  "segments": [{"after": "s010", "questions": [{"q": "", "options": ["", "", "", ""], "answer": 0}]}],
+  "key_sentences": [],
+  "rewrite_sentence": "",
+  "excluded_sentences": []
 }
-CCQ 用 B1 程度的簡單英文、是非題，一題答案 true、一題 false。gist_questions 出 2 題聽大意的選擇題（answer 是正確選項的索引，從 0 起算）。
+CCQ 是兩題 B1 程度的英文是非題，一題答案 true、一題 false，用來確認學生真的懂這個詞塊的意思。
+
+逐字稿中屬於第三級的字：${levelWords(3).join(', ') || '（無）'}
+逐字稿中屬於第四級的字：${levelWords(4).join(', ') || '（無）'}
 
 逐字稿：
 ${lines.join('\n')}`;
@@ -541,24 +587,33 @@ ${lines.join('\n')}`;
     }
     return null;
   }
-  function applyAI(raw) {
+  function applyAI(raw, replace) {
     let data;
     try {
-      const s = raw.replace(/```(?:json)?/g, '');
-      data = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
-    } catch (e) { return { error: 'JSON 格式不對，請確認貼上的是完整的 JSON。' }; }
+      const x = raw.replace(/```(?:json)?/g, '');
+      data = JSON.parse(x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1));
+    } catch (e) { return { error: 'JSON 格式不對，請確認貼上的是完整的 JSON（從 { 到 }）。' }; }
+    const ids = new Set(T.sentences.map(s => s.id));
+    const okId = id => typeof id === 'string' && ids.has(id);
+    if (replace) {
+      lesson.targets = []; lesson.gist.questions = []; lesson.warmup.keywords = [];
+      lesson.key_sentences = []; lesson.rewrite_sentence = null; lesson.excluded_sentences = [];
+    }
+    // 不考的句子先處理，詞塊才不會選到它們
+    if (Array.isArray(data.excluded_sentences) && !lesson.excluded_sentences.length) lesson.excluded_sentences = data.excluded_sentences.filter(okId);
+    if (data.title && (replace || !lesson.title.trim() || lesson.title === T.title)) lesson.title = String(data.title);
     let filled = 0, added = 0; const missing = [];
     const fill = (dst, src) => {
-      for (const k of ['pos', 'zh', 'en_def', 'role_in_joke', 'example_new', 'register']) if (src[k] && !String(dst[k] || '').trim()) dst[k] = src[k];
-      if (Array.isArray(src.collocations)) src.collocations.slice(0, 3).forEach((c, i) => { if (!dst.collocations[i]) dst.collocations[i] = c; });
-      if (Array.isArray(src.ccq)) src.ccq.slice(0, 2).forEach((c, i) => { if (c && c.q && !dst.ccq[i].q.trim()) dst.ccq[i] = { q: c.q, answer: c.answer === true || c.answer === 'true' }; });
+      for (const k of ['pos', 'zh', 'en_def', 'role_in_joke', 'example_new', 'register']) if (src[k] && !String(dst[k] || '').trim()) dst[k] = String(src[k]);
+      if (Array.isArray(src.collocations)) src.collocations.slice(0, 3).forEach((c, i) => { if (!dst.collocations[i]) dst.collocations[i] = String(c); });
+      if (Array.isArray(src.ccq)) src.ccq.slice(0, 2).forEach((c, i) => { if (c && c.q && !dst.ccq[i].q.trim()) dst.ccq[i] = { q: String(c.q), answer: c.answer === true || c.answer === 'true' }; });
       if (!['slang', 'informal', 'neutral'].includes(dst.register)) dst.register = 'informal';
     };
     for (const src of data.targets || []) {
       if (!src || !src.text) continue;
-      let t = lesson.targets.find(x => x.text.split(/\s+/).map(norm).join(' ') === src.text.split(/\s+/).map(norm).join(' '));
+      let t = lesson.targets.find(x => x.text.split(/\s+/).map(norm).join(' ') === String(src.text).split(/\s+/).map(norm).join(' '));
       if (t) { fill(t, src); filled++; continue; }
-      const loc = locate(src.text, src.sentence);
+      const loc = locate(String(src.text), src.sentence);
       if (!loc) { missing.push(src.text); continue; }
       if (lesson.targets.some(x => x.sentence === loc.sid && !(loc.b < x.word_range[0] || loc.a > x.word_range[1]))) { missing.push(src.text + '（重疊）'); continue; }
       t = { id: newTargetId(), text: selText(loc.sid, loc.a, loc.b), sentence: loc.sid, word_range: [loc.a, loc.b], pos: '', zh: '', en_def: '',
@@ -566,30 +621,54 @@ ${lines.join('\n')}`;
       fill(t, src); lesson.targets.push(t); added++;
     }
     sortTargets();
-    if (Array.isArray(data.warmup_keywords) && !lesson.warmup.keywords.length) lesson.warmup.keywords = data.warmup_keywords.slice(0, 5);
-    if (Array.isArray(data.gist_questions) && !lesson.gist.questions.length)
-      lesson.gist.questions = data.gist_questions.filter(q => q && q.q && Array.isArray(q.options)).map(q => ({ q: q.q, options: q.options, answer: Math.min(+q.answer || 0, q.options.length - 1) }));
+    if (Array.isArray(data.warmup_keywords) && !lesson.warmup.keywords.length) lesson.warmup.keywords = data.warmup_keywords.slice(0, 5).map(String);
+    if (data.warmup_prompt && (replace || !lesson.warmup.prompt.trim() || /^Look at the title/.test(lesson.warmup.prompt))) lesson.warmup.prompt = String(data.warmup_prompt);
+    const mkQ = (q, after) => ({ q: String(q.q), options: q.options.map(String), answer: Math.max(0, Math.min(+q.answer || 0, q.options.length - 1)), after: okId(after) ? after : null });
+    let qn = 0;
+    if (!lesson.gist.questions.length) {
+      const qs = [];
+      for (const seg of Array.isArray(data.segments) ? data.segments : [])
+        for (const q of (seg && seg.questions) || []) if (q && q.q && Array.isArray(q.options) && q.options.length >= 2) qs.push(mkQ(q, seg.after));
+      for (const q of Array.isArray(data.gist_questions) ? data.gist_questions : []) if (q && q.q && Array.isArray(q.options)) qs.push(mkQ(q, q.after));
+      const order = Object.fromEntries(T.sentences.map((s, i) => [s.id, i]));
+      qs.sort((x, y) => (x.after ? order[x.after] : 1e9) - (y.after ? order[y.after] : 1e9));
+      lesson.gist.questions = qs; qn = qs.length;
+    }
+    if (Array.isArray(data.key_sentences) && !lesson.key_sentences.length) lesson.key_sentences = data.key_sentences.filter(okId).sort();
+    if (okId(data.rewrite_sentence) && !lesson.rewrite_sentence) lesson.rewrite_sentence = data.rewrite_sentence;
     changed();
-    return { filled, added, missing };
+    return { filled, added, missing, qn };
   }
   function secAI() {
     const pre = h('pre', { class: 'prompt hidden' });
     const paste = h('textarea', { rows: 5, class: 'en', placeholder: '把 Claude 回傳的 JSON 貼在這裡' });
-    const msg = h('p', { class: 'small' });
-    return h('div', { class: 'card' }, h('h2', {}, '⑤ AI 草稿（選用）'),
-      h('p', { class: 'small' }, '1. 按下面的按鈕複製提示詞，貼到 Claude。　2. 把回傳的 JSON 貼回來按「套用」。只會填空白的欄位，不會蓋掉你寫好的。'),
+    const msg = h('p', { class: 'small', id: 'aimsg' });
+    const hasContent = lesson.targets.length || lesson.gist.questions.length;
+    const apply = replace => {
+      if (!paste.value.trim()) { SV.toast('請先貼上 Claude 回傳的 JSON'); return; }
+      if (replace && hasContent && !confirm('要用 AI 的結果取代目前所有的詞塊、題目和設定嗎？')) return;
+      const r = applyAI(paste.value, replace);
+      const m = $('#aimsg');
+      if (r.error) { m.className = 'small warn'; m.textContent = r.error; return; }
+      m.className = 'small ' + (r.missing.length ? 'warn' : 'okmsg');
+      m.textContent = `完成：新增 ${r.added} 個詞塊、補齊 ${r.filled} 個、${r.qn} 題分段理解題。請逐項檢查下面的內容。` + (r.missing.length ? ` 這些詞塊在逐字稿找不到，已略過：${r.missing.join('、')}` : '');
+      SV.toast('已套用，請檢查內容');
+    };
+    return h('div', { class: 'card', style: 'border:3px solid var(--accent)' }, h('h2', {}, '🤖 請 AI 設計整課'),
+      h('p', { class: 'small' }, 'AI 會依照大考中心詞彙表（優先第三、四級）和影片主題選詞塊、寫字卡，把影片分段並在每段後面出理解題，也會選好重點句和改寫句。你只要檢查、修改。'),
+      h('ol', { class: 'small' },
+        h('li', {}, '按「複製提示詞」，打開 claude.ai 開一個新對話，貼上送出。'),
+        h('li', {}, '把 Claude 回傳的整段 JSON 複製，貼到下面的框裡。'),
+        h('li', {}, '按「套用」，再逐項檢查。')),
       h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => {
         const p = buildPrompt(); pre.textContent = p; pre.classList.remove('hidden');
-        try { await navigator.clipboard.writeText(p); SV.toast('提示詞已複製'); } catch (e) { SV.toast('無法自動複製，請手動選取下方文字'); }
-      } }, '📋 產生並複製提示詞')),
+        try { await navigator.clipboard.writeText(p); SV.toast('提示詞已複製，請貼到 claude.ai'); } catch (e) { SV.toast('無法自動複製，請手動選取下方文字'); }
+      } }, '📋 複製提示詞'), h('a', { class: 'btn', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, '打開 claude.ai ↗')),
       pre, paste,
-      h('div', { class: 'row' }, h('button', { onclick: () => {
-        const r = applyAI(paste.value);
-        if (r.error) { msg.className = 'small warn'; msg.textContent = r.error; return; }
-        SV.toast(`補齊 ${r.filled} 個、新增 ${r.added} 個` + (r.missing.length ? `、${r.missing.length} 個找不到` : ''));
-        const m = $('#aimsg'); if (m) { m.className = 'small ' + (r.missing.length ? 'warn' : 'okmsg'); m.textContent = `補齊 ${r.filled} 個、新增 ${r.added} 個詞塊。` + (r.missing.length ? ` 在逐字稿找不到：${r.missing.join('、')}` : ''); }
-      } }, '套用')),
-      h('p', { id: 'aimsg', class: 'small' }), msg);
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', onclick: () => apply(true) }, hasContent ? '套用（取代目前內容）' : '套用'),
+        hasContent ? h('button', { onclick: () => apply(false) }, '只補空白的部分') : null),
+      msg);
   }
 
   /* ---------- 檢查與匯出 ---------- */
@@ -601,8 +680,8 @@ ${lines.join('\n')}`;
     if (n < 8 || n > 12) w.push(`目標詞塊有 ${n} 個（建議 8–12 個）`);
     const kw = lesson.warmup.keywords.length;
     if (kw < 3 || kw > 5) w.push(`暖身關鍵字有 ${kw} 個（建議 3–5 個）`);
-    if (!lesson.gist.questions.length) w.push('還沒有聽大意選擇題');
-    lesson.gist.questions.forEach((q, i) => { if (!q.q.trim() || q.options.length < 2) w.push(`聽大意第 ${i + 1} 題沒有題目或選項不足`); });
+    if (!lesson.gist.questions.length) w.push('還沒有分段理解題');
+    lesson.gist.questions.forEach((q, i) => { if (!q.q.trim() || q.options.length < 2) w.push(`理解題第 ${i + 1} 題沒有題目或選項不足`); });
     const inc = lesson.targets.filter(incomplete).map(t => t.text);
     if (inc.length) w.push(`這些詞塊欄位沒填完：${inc.join('、')}`);
     if (!lesson.key_sentences.length) w.push('沒有選 ★ 重點句（B 級聽打會改用有目標詞的句子）');

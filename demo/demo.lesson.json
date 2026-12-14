@@ -19,24 +19,48 @@
   "gist": {
    "questions": [
     {
-     "q": "What is the story mainly about?",
+     "q": "Why did the comedian join a dating app?",
      "options": [
-      "A bad haircut",
-      "A first date with a surprise",
-      "A trip to the beach",
-      "Losing a phone"
+      "He was bored at work",
+      "His friends kept telling him to",
+      "His dentist told him to",
+      "He wanted a new phone"
      ],
-     "answer": 1
+     "answer": 1,
+     "after": "s002"
     },
     {
-     "q": "Who did the comedian meet for coffee?",
+     "q": "What did he spend three hours doing?",
+     "options": [
+      "Writing a message",
+      "Choosing a profile photo",
+      "Buying a new shirt",
+      "Cleaning his room"
+     ],
+     "answer": 1,
+     "after": "s004"
+    },
+    {
+     "q": "Who turned out to be his date?",
      "options": [
       "An old classmate",
       "A famous singer",
-      "His dentist",
-      "His boss"
+      "His boss",
+      "His dentist"
      ],
-     "answer": 2
+     "answer": 3,
+     "after": "s008"
+    },
+    {
+     "q": "What is the 'bright side' of the story?",
+     "options": [
+      "He will never miss a dental cleaning",
+      "He found a new job",
+      "He got free coffee",
+      "He deleted the app"
+     ],
+     "answer": 0,
+     "after": "s009"
     }
    ]
   },
