@@ -115,19 +115,33 @@
 
   /* ================= 課程外框 ================= */
   function renderLessonShell() {
+    if (!S.settings.subs) { S.settings.subs = S.settings.subtitles ? 'en' : 'off'; save(); }
     videoEl = h('video', { src: D.video, preload: 'auto', playsinline: true, controls: true });
+    videoEl.addEventListener('play', () => {   // 影片捲出畫面時，播放就捲回來
+      const bar = document.getElementById('lessonbar'), top = bar ? bar.getBoundingClientRect().bottom : 0;
+      const r = videoEl.getBoundingClientRect();
+      if (r.top < top - 4 || r.bottom > innerHeight + 4) scrollBy({ top: r.top - top - 6, behavior: 'smooth' });
+    });
     videoEl.addEventListener('error', () => SV.toast('影片無法播放：請確認是 mp4 檔，或重新選擇影片'));
-    captionEl = h('div', { class: 'caption en', 'aria-live': 'off' });
+    captionEl = h('div', { class: 'caption', 'aria-live': 'off' });
     player = new SV.ClipPlayer(videoEl);
     player.rate = S.settings.rate;
     player.onTime(updateCaption);
+    const wrap = h('div', { class: 'video-wrap', id: 'videoWrap' }, videoEl, captionEl);
+    const fsOK = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+    if (fsOK) wrap.append(h('button', { class: 'fs-btn', title: '全螢幕（字幕也會顯示）', 'aria-label': '全螢幕', onclick: () => {
+      const d = document;
+      if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else (wrap.requestFullscreen || wrap.webkitRequestFullscreen).call(wrap);
+    } }, '⛶'));
 
     app.replaceChildren(
-      h('div', { class: 'row' }, h('button', { class: 'ghost', onclick: () => { player.stop(); history.replaceState(null, '', location.pathname); renderHome(); } }, '← 課程列表'),
-        h('h1', { class: 'en grow' }, D.lesson.title)),
-      h('nav', { class: 'steps', id: 'steps', 'aria-label': '步驟' }),
-      h('div', { class: 'settings', id: 'settings' }),
-      h('div', { class: 'sticky-video', id: 'videoPanel' }, h('div', { class: 'video-wrap' }, videoEl, captionEl)),
+      h('div', { class: 'lessonbar', id: 'lessonbar' },
+        h('button', { class: 'ghost icon', title: '回課程列表', 'aria-label': '回課程列表', onclick: () => { player.stop(); history.replaceState(null, '', location.pathname); renderHome(); } }, '←'),
+        h('span', { class: 'lb-title en', title: D.lesson.title }, D.lesson.title),
+        h('nav', { class: 'dots', id: 'steps', 'aria-label': '步驟' }),
+        h('div', { class: 'settings', id: 'settings' })),
+      h('div', { class: 'sticky-video', id: 'videoPanel' }, wrap),
       h('section', { id: 'step' }),
       h('div', { class: 'nav-bottom' },
         h('button', { class: 'ghost', id: 'prevStep', onclick: () => goStep(L.step - 1) }, '← 上一步'),
@@ -137,28 +151,38 @@
     goStep(L.step || 0);
   }
 
+  const SUBS = [['off', '關'], ['en', '英文'], ['zh', '中文'], ['both', '中英']];
   function renderSettings() {
     const st = S.settings;
-    const tog = (label, on, fn, title) => h('button', { 'aria-pressed': String(!!on), title, onclick: fn }, label);
     const noCap = STEPS[L.step]?.noCaption;
-    $('#settings').replaceChildren(
-      h('span', { class: 'muted' }, '設定：'),
-      tog(noCap ? '字幕（這步關閉）' : (st.subtitles ? '字幕：開' : '字幕：關'), st.subtitles && !noCap, () => { st.subtitles = !st.subtitles; save(); renderSettings(); updateCaption(); }, '聽大意時建議先關字幕'),
-      tog('速度 0.75x', st.rate === 0.75, () => setRate(0.75)),
-      tog('速度 1x', st.rate === 1, () => setRate(1)),
-      tog(st.hints ? '提示：開' : '提示：關', st.hints, () => { st.hints = !st.hints; save(); renderSettings(); renderStep(); }, '聽打 A 級的字數與首字母提示'),
-      h('span', { class: 'small muted' }, h('span', { class: 'kbd' }, '空白鍵'), ' 播放'),
-    );
-    if (noCap) $('#settings').children[1].disabled = true;
+    const hasZh = D.lesson.translations && Object.keys(D.lesson.translations).length > 0;
+    const subSel = h('select', { 'aria-label': '字幕', title: noCap ? '聽打時不會顯示英文字幕' : '字幕',
+      onchange: e => { st.subs = e.target.value; save(); updateCaption(); } },
+      SUBS.filter(([v]) => hasZh || v === 'off' || v === 'en').map(([v, l]) => h('option', { value: v, selected: st.subs === v }, l)));
+    const rateSel = h('select', { 'aria-label': '播放速度', onchange: e => setRate(+e.target.value) },
+      [0.75, 1].map(r => h('option', { value: r, selected: st.rate === r }, r + 'x')));
+    $('#settings').replaceChildren(...[
+      h('label', { class: 'mini' }, '字幕', subSel),
+      h('label', { class: 'mini' }, '速度', rateSel),
+      h('button', { class: 'mini-btn', 'aria-pressed': String(!!st.hints), title: '聽打 A 級的字數與首字母提示', onclick: () => { st.hints = !st.hints; save(); renderSettings(); renderStep(); } }, st.hints ? '提示 開' : '提示 關'),
+      noCap && (st.subs === 'en' || st.subs === 'both') ? h('span', { class: 'small muted' }, '這步不顯示英文字幕') : null,
+    ].filter(Boolean));
   }
-  function setRate(r) { S.settings.rate = r; player.rate = r; save(); renderSettings(); }
+  function setRate(r) { S.settings.rate = r; player.rate = r; save(); }
 
   function updateCaption() {
     if (!captionEl) return;
-    if (!S.settings.subtitles || STEPS[L.step].noCaption) { captionEl.textContent = ''; return; }
+    const mode = S.settings.subs || 'off';
+    const noCap = STEPS[L.step].noCaption;
     const t = videoEl.currentTime;
-    const s = D.transcript.sentences.find(s => t >= s.start - 0.1 && t <= s.end + 0.3);
-    captionEl.textContent = s && D.sentences.includes(s) ? s.text : '';
+    const s = mode === 'off' ? null : D.transcript.sentences.find(s => t >= s.start - 0.1 && t <= s.end + 0.3);
+    if (!s || !D.sentences.includes(s)) { captionEl.replaceChildren(); return; }
+    const zh = (D.lesson.translations || {})[s.id];
+    const showEn = (mode === 'en' || mode === 'both') && !noCap;
+    const showZh = (mode === 'zh' || mode === 'both') && zh;
+    if (captionEl.dataset.k === `${s.id}|${showEn}|${!!showZh}`) return;
+    captionEl.dataset.k = `${s.id}|${showEn}|${!!showZh}`;
+    captionEl.replaceChildren(...[showEn ? h('div', { class: 'cap-en en' }, s.text) : null, showZh ? h('div', { class: 'cap-zh' }, zh) : null].filter(Boolean));
   }
 
   function goStep(i) {
@@ -167,8 +191,9 @@
     L.step = i; L.maxStep = Math.max(L.maxStep || 0, i); save();
     $('#steps').replaceChildren(...STEPS.map((s, k) => h('button', {
       class: k === i ? 'current' : k <= L.maxStep ? 'done' : '', 'aria-current': k === i ? 'step' : null,
-      onclick: () => goStep(k),
-    }, h('b', {}, k + 1), s.name)));
+      title: `${k + 1}. ${s.name}`, 'aria-label': `第 ${k + 1} 步：${s.name}`, onclick: () => goStep(k),
+    }, k === i ? `${k + 1} ${s.name}` : String(k + 1))));
+    if (captionEl) delete captionEl.dataset.k;
     $('#videoPanel').classList.toggle('hidden', !STEPS[i].video);
     $('#prevStep').disabled = i === 0;
     $('#nextStep').classList.toggle('hidden', i === STEPS.length - 1);

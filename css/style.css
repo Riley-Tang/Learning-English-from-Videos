@@ -60,13 +60,40 @@ label.field > span { display: block; font-weight: 600; font-size: .9rem; margin-
 
 /* ---------- 影片 ---------- */
 .video-wrap { position: relative; background: #000; border-radius: var(--radius); overflow: hidden; }
-.video-wrap video { width: 100%; display: block; max-height: 45vh; background: #000; }
+.video-wrap video { width: 100%; display: block; max-height: 68vh; background: #000; }
 .caption {
   position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); max-width: 92%;
-  background: rgba(0,0,0,.78); color: #fff; padding: .2rem .7rem; border-radius: 6px; font-size: 1.05rem; text-align: center;
+  background: rgba(0,0,0,.72); color: #fff; padding: .15rem .7rem; border-radius: 6px; text-align: center; pointer-events: none;
+  font-size: clamp(15px, 2.3vw, 30px); line-height: 1.35;
+}
+.cap-zh { color: #ffe27a; font-size: .92em; }
+.video-wrap:fullscreen, .video-wrap:-webkit-full-screen { display: flex; align-items: center; justify-content: center; border-radius: 0; }
+.video-wrap:fullscreen video, .video-wrap:-webkit-full-screen video { max-height: 100vh; height: 100%; }
+.video-wrap:fullscreen .caption { font-size: clamp(20px, 3vw, 44px); bottom: 10%; }
+.fs-btn { position: absolute; top: .5rem; right: .5rem; min-height: 36px; padding: .1rem .55rem; background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.5); font-size: 1.1rem; }
+.fs-btn:hover { background: rgba(0,0,0,.8); }
+
+/* ---------- 課程上方的懸浮列：步驟圓點＋設定 ---------- */
+.lessonbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  background: rgba(247,247,244,.94); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line); padding: .35rem .2rem; margin: -.2rem 0 .7rem; }
+.lessonbar button.icon { min-height: 38px; padding: .1rem .7rem; }
+.lb-title { font-weight: 700; flex: 1 1 8rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dots { display: flex; gap: .25rem; }
+.dots button { min-height: 34px; min-width: 34px; padding: 0 .55rem; border-radius: 999px; font-size: .85rem; font-weight: 700; justify-content: center; border-color: var(--line); color: var(--muted); }
+.dots button.done { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
+.dots button.current { border-color: var(--accent); background: var(--accent); color: #fff; }
+.lessonbar .settings { gap: .35rem; }
+.mini { display: inline-flex; align-items: center; gap: .25rem; font-size: .85rem; color: var(--muted); }
+.mini select { width: auto; min-height: 34px; padding: .1rem .3rem; font-size: .9rem; }
+.mini-btn { min-height: 34px; padding: .1rem .6rem; font-size: .85rem; }
+@media (max-width: 700px) {
+  .lb-title { display: none; }
+  .lessonbar { gap: .3rem; }
+  .dots button { min-width: 30px; padding: 0 .4rem; }
 }
 .caption:empty { display: none; }
-.sticky-video { max-width: 760px; margin: 0 auto .8rem; }
+.sticky-video { max-width: 1100px; margin: 0 auto .8rem; }
 
 /* ---------- 進度條 ---------- */
 .steps { display: flex; gap: .3rem; margin: .5rem 0 1rem; flex-wrap: wrap; }
@@ -169,3 +196,4 @@ input[type=number] { font: inherit; font-size: .95rem; border: 2px solid var(--l
 .lvbadge { font-size: .72rem; border-radius: 6px; padding: 0 .4rem; color: #fff; background: #777; }
 .lvbadge.lvb3 { background: #1d6fd8; } .lvbadge.lvb4 { background: #9b3fd6; } .lvbadge.lvb5, .lvbadge.lvb6 { background: #a13a00; }
 .qmark { margin-top: .2rem; font-size: .72rem; color: #8a4b00; background: #fff1c2; border-radius: 6px; padding: 0 .3rem; display: inline-block; }
+.sent input.zh-line { grid-column: 2; font-size: .88rem; padding: .15rem .45rem; border-width: 1px; color: #6b4e00; background: #fffdf3; }

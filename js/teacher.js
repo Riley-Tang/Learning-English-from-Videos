@@ -34,6 +34,7 @@
   function normalizeLesson(l) {
     const b = blankLesson(T);
     l = { ...b, ...l, warmup: { ...b.warmup, ...(l.warmup || {}) }, gist: { ...b.gist, ...(l.gist || {}) } };
+    l.translations = { ...(l.translations || {}) };
     l.targets = (l.targets || []).map(t => ({ collocations: [], ccq: [], register: 'informal', ...t }));
     for (const t of l.targets) { while (t.ccq.length < 2) t.ccq.push({ q: '', answer: t.ccq.length === 0 }); while (t.collocations.length < 3) t.collocations.push(''); }
     return l;
@@ -260,6 +261,7 @@
       const m = id => map[id] || null;
       lesson.key_sentences = (lesson.key_sentences || []).map(m).filter(Boolean);
       lesson.excluded_sentences = (lesson.excluded_sentences || []).map(m).filter(Boolean);
+      lesson.translations = Object.fromEntries(Object.entries(lesson.translations || {}).map(([k, v]) => [m(k), v]).filter(([k]) => k));
       lesson.rewrite_sentence = lesson.rewrite_sentence ? m(lesson.rewrite_sentence) : null;
       if (lesson.range) lesson.range = { from: lesson.range.from ? m(lesson.range.from) : null, to: lesson.range.to ? m(lesson.range.to) : null };
       lesson.targets = (lesson.targets || []).filter(t => {
@@ -323,6 +325,8 @@
         h('div', { class: 'time' }, s.id, h('br'), fmt(s.start),
           lesson.gist.questions.some(q => q.after === s.id) ? h('div', { class: 'qmark', title: '這句播完後出理解題' }, '❓ 出題') : null),
         stext,
+        h('input', { class: 'zh-line', value: lesson.translations[s.id] || '', placeholder: '中文字幕（可由 AI 產生）', 'aria-label': `${s.id} 中文字幕`,
+          oninput: e => { const v = e.target.value.trim(); if (v) lesson.translations[s.id] = v; else delete lesson.translations[s.id]; saveDraft(); } }),
         h('div', { class: 'tools' },
           h('button', { onclick: () => player.play(s.start, s.end), title: '播放這句' }, '▶'),
           tb('★ 重點句', key.has(s.id), () => toggleList('key_sentences', s.id), 'B 級聽打用的句子'),
@@ -551,6 +555,8 @@ ${kept}
 
 【6. 標題】title：簡短的英文課程標題。
 
+【7. 中文字幕 translations】為上面逐字稿的「每一句」提供自然、口語的繁體中文翻譯（台灣用語），給學生當中文字幕。笑點要翻得讓台灣高中生看得懂，必要時可以意譯。
+
 只輸出一個 JSON 物件，不要其他文字，格式如下：
 {
   "title": "",
@@ -566,12 +572,23 @@ ${kept}
   "segments": [{"after": "s010", "questions": [{"q": "", "options": ["", "", "", ""], "answer": 0}]}],
   "key_sentences": [],
   "rewrite_sentence": "",
-  "excluded_sentences": []
+  "excluded_sentences": [],
+  "translations": {"s001": "（第一句的中文翻譯）", "s002": "……"}
 }
 CCQ 是兩題 B1 程度的英文是非題，一題答案 true、一題 false，用來確認學生真的懂這個詞塊的意思。
 
 逐字稿中屬於第三級的字：${levelWords(3).join(', ') || '（無）'}
 逐字稿中屬於第四級的字：${levelWords(4).join(', ') || '（無）'}
+
+逐字稿：
+${lines.join('\n')}`;
+  }
+  function buildTranslatePrompt() {
+    const lines = lessonSentences().map(s => `[${s.id}] ${s.text}`);
+    return `以下是一段英文脫口秀影片的逐字稿（每行格式：[句子編號] 句子），要給台灣高中生當中文字幕。請為「每一句」提供自然、口語的繁體中文翻譯（台灣用語），笑點要翻得讓台灣高中生看得懂，必要時可以意譯。
+
+只輸出一個 JSON 物件，不要其他文字，格式如下：
+{"translations": {"s001": "（中文翻譯）", "s002": "……"}}
 
 逐字稿：
 ${lines.join('\n')}`;
@@ -595,7 +612,18 @@ ${lines.join('\n')}`;
     } catch (e) { return { error: 'JSON 格式不對，請確認貼上的是完整的 JSON（從 { 到 }）。' }; }
     const ids = new Set(T.sentences.map(s => s.id));
     const okId = id => typeof id === 'string' && ids.has(id);
+    const tr = data.translations && typeof data.translations === 'object' ? data.translations : null;
+    const applyTr = overwrite => {
+      let n = 0;
+      if (tr) for (const [k, v] of Object.entries(tr)) if (okId(k) && v && (overwrite || !lesson.translations[k])) { lesson.translations[k] = String(v); n++; }
+      return n;
+    };
+    if (Object.keys(data).every(k => k === 'translations')) {   // 只有翻譯：直接更新字幕
+      const n = applyTr(true); changed();
+      return { filled: 0, added: 0, missing: [], qn: 0, tr: n, onlyTr: true };
+    }
     if (replace) {
+      lesson.translations = {};
       lesson.targets = []; lesson.gist.questions = []; lesson.warmup.keywords = [];
       lesson.key_sentences = []; lesson.rewrite_sentence = null; lesson.excluded_sentences = [];
     }
@@ -636,8 +664,9 @@ ${lines.join('\n')}`;
     }
     if (Array.isArray(data.key_sentences) && !lesson.key_sentences.length) lesson.key_sentences = data.key_sentences.filter(okId).sort();
     if (okId(data.rewrite_sentence) && !lesson.rewrite_sentence) lesson.rewrite_sentence = data.rewrite_sentence;
+    const trn = applyTr(replace);
     changed();
-    return { filled, added, missing, qn };
+    return { filled, added, missing, qn, tr: trn };
   }
   function secAI() {
     const pre = h('pre', { class: 'prompt hidden' });
@@ -651,11 +680,11 @@ ${lines.join('\n')}`;
       const m = $('#aimsg');
       if (r.error) { m.className = 'small warn'; m.textContent = r.error; return; }
       m.className = 'small ' + (r.missing.length ? 'warn' : 'okmsg');
-      m.textContent = `完成：新增 ${r.added} 個詞塊、補齊 ${r.filled} 個、${r.qn} 題分段理解題。請逐項檢查下面的內容。` + (r.missing.length ? ` 這些詞塊在逐字稿找不到，已略過：${r.missing.join('、')}` : '');
+      m.textContent = r.onlyTr ? `完成：更新了 ${r.tr} 句中文字幕。` : `完成：新增 ${r.added} 個詞塊、補齊 ${r.filled} 個、${r.qn} 題分段理解題、${r.tr} 句中文字幕。請逐項檢查下面的內容。` + (r.missing.length ? ` 這些詞塊在逐字稿找不到，已略過：${r.missing.join('、')}` : '');
       SV.toast('已套用，請檢查內容');
     };
     return h('div', { class: 'card', style: 'border:3px solid var(--accent)' }, h('h2', {}, '🤖 請 AI 設計整課'),
-      h('p', { class: 'small' }, 'AI 會依照大考中心詞彙表（優先第三、四級）和影片主題選詞塊、寫字卡，把影片分段並在每段後面出理解題，也會選好重點句和改寫句。你只要檢查、修改。'),
+      h('p', { class: 'small' }, 'AI 會依照大考中心詞彙表（優先第三、四級）和影片主題選詞塊、寫字卡，把影片分段並在每段後面出理解題，也會選好重點句、改寫句，並翻好中文字幕。你只要檢查、修改。已經設計好的課程只想加中文字幕，就按「只要中文字幕」。'),
       h('ol', { class: 'small' },
         h('li', {}, '按「複製提示詞」，打開 claude.ai 開一個新對話，貼上送出。'),
         h('li', {}, '把 Claude 回傳的整段 JSON 複製，貼到下面的框裡。'),
@@ -663,7 +692,12 @@ ${lines.join('\n')}`;
       h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => {
         const p = buildPrompt(); pre.textContent = p; pre.classList.remove('hidden');
         try { await navigator.clipboard.writeText(p); SV.toast('提示詞已複製，請貼到 claude.ai'); } catch (e) { SV.toast('無法自動複製，請手動選取下方文字'); }
-      } }, '📋 複製提示詞'), h('a', { class: 'btn', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, '打開 claude.ai ↗')),
+      } }, '📋 複製提示詞'),
+        h('button', { title: '課程已經設計好，只想補上中文字幕時用這個', onclick: async () => {
+          const p = buildTranslatePrompt(); pre.textContent = p; pre.classList.remove('hidden');
+          try { await navigator.clipboard.writeText(p); SV.toast('翻譯提示詞已複製，請貼到 claude.ai'); } catch (e) { SV.toast('無法自動複製，請手動選取下方文字'); }
+        } }, '📋 只要中文字幕'),
+        h('a', { class: 'btn', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener' }, '打開 claude.ai ↗')),
       pre, paste,
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: () => apply(true) }, hasContent ? '套用（取代目前內容）' : '套用'),
@@ -685,6 +719,8 @@ ${lines.join('\n')}`;
     const inc = lesson.targets.filter(incomplete).map(t => t.text);
     if (inc.length) w.push(`這些詞塊欄位沒填完：${inc.join('、')}`);
     if (!lesson.key_sentences.length) w.push('沒有選 ★ 重點句（B 級聽打會改用有目標詞的句子）');
+    const noZh = lessonSentences().filter(s => !lesson.translations[s.id]).length;
+    if (noZh) w.push(`有 ${noZh} 句還沒有中文字幕（學生選中文字幕時會空白；可以按「📋 只要中文字幕」請 AI 翻譯）`);
     if (!lesson.rewrite_sentence) w.push('沒有選 ✎ 改寫句（會改用第一個重點句）');
     const ex = new Set(lesson.excluded_sentences);
     const bad = lesson.targets.filter(t => ex.has(t.sentence)).map(t => t.text);
@@ -696,6 +732,7 @@ ${lines.join('\n')}`;
       schema: 1, id: lesson.id, transcript: T.id, title: lesson.title, range: lesson.range,
       warmup: lesson.warmup, gist: lesson.gist, key_sentences: lesson.key_sentences, rewrite_sentence: lesson.rewrite_sentence,
       excluded_sentences: lesson.excluded_sentences,
+      translations: Object.fromEntries(lessonSentences().filter(s => lesson.translations[s.id]).map(s => [s.id, lesson.translations[s.id]])),
       targets: lesson.targets.map(t => ({ ...t, collocations: t.collocations.filter(c => c.trim()) })),
     };
   }
