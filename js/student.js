@@ -1,4 +1,4 @@
-/* 學生模式：依任務循環分 7 步 */
+/* 學生模式：依任務循環分 5 步 */
 'use strict';
 (() => {
   const { h, $ } = SV;
@@ -9,10 +9,8 @@
   const STEPS = [
     { name: '暖身預測', video: false },
     { name: '聽大意', video: true },
-    { name: '聽打', video: true, noCaption: true },
     { name: '注意單字', video: true },
-    { name: '記錄', video: false },
-    { name: '產出', video: true, noCaption: true },
+    { name: '聽打', video: true, noCaption: true },
     { name: '自評與結果', video: false },
   ];
   const LEVELS = {
@@ -106,7 +104,11 @@
     try { D = await SV.loadLesson(id); }
     catch (e) { app.replaceChildren(h('div', { class: 'card warn' }, e.message), h('button', { onclick: renderHome }, '← 回首頁')); return; }
     if (!D.video) { SV.toast('這課還缺影片，請先選擇影片'); renderHome(); return; }
-    L = S.lessons[id] = S.lessons[id] || { step: 0, maxStep: 0, dictation: {}, dictIdx: {}, notice: {}, production: {}, self: {}, gist: {} };
+    L = S.lessons[id] = S.lessons[id] || { step: 0, maxStep: 0, dictation: {}, dictIdx: {}, notice: {}, self: {}, gist: {}, v: 2 };
+    if (L.v !== 2) {   // 舊版 7 步 → 新版 5 步
+      const MAP = [0, 1, 3, 2, 2, 3, 4];
+      L.step = MAP[L.step || 0] ?? 0; L.maxStep = Math.max(...MAP.slice(0, (L.maxStep || 0) + 1)); L.v = 2; save();
+    }
     L.title = D.lesson.title;
     save();
     history.replaceState(null, '', '#lesson=' + encodeURIComponent(id));
@@ -205,7 +207,7 @@
     spaceAction = null;
     const box = $('#step');
     box.replaceChildren();
-    [stepWarmup, stepGist, stepDictation, stepNotice, stepRecord, stepProduction, stepResults][L.step](box);
+    [stepWarmup, stepGist, stepNotice, stepDictation, stepResults][L.step](box);
   }
 
   /* ---------- 共用元件 ---------- */
@@ -305,7 +307,7 @@
         allChosen ? null : h('span', { class: 'small muted' }, '每題都選好才能對答案'));
       if (!sg.qi.length || allChecked) {
         if (G.seg < segs.length - 1) nav.push(h('button', { class: 'primary', onclick: () => { G.seg++; save(); player.stop(); draw(); player.play(segs[G.seg].start, segs[G.seg].end); } }, '下一段 ▶'));
-        else nav.push(h('button', { class: 'primary', onclick: () => goStep(2) }, '全部看完，下一步 →'));
+        else nav.push(h('button', { class: 'primary', onclick: () => goStep(2) }, '全部看完，下一步：注意單字 →'));
       }
       if (sg.qi.length && allChecked) nav.push(h('button', { class: 'ghost small', onclick: () => { sg.qi.forEach(i => { delete G.checkedQ[i]; delete G.answers[i]; }); score(); save(); renderStep(); } }, '這段重新作答'));
       parts.push(h('div', { class: 'row', style: 'margin-top:1rem' }, nav));
@@ -320,7 +322,7 @@
     draw();
   }
 
-  /* ================= 3 聽打 ================= */
+  /* ================= 4 聽打 ================= */
   function dictItems(level) {
     if (level === 'A') {
       const byS = {};
@@ -349,7 +351,7 @@
     L.level = L.level || 'A';
     L.dictIdx = L.dictIdx || {};
     box.append(h('div', { class: 'card' },
-      h('h2', {}, '3. 聽打'),
+      h('h2', {}, '4. 聽打'),
       h('p', {}, '一次聽一句，可以重聽很多次、放慢速度。打完按「檢查」。'),
       h('div', { class: 'choice' }, Object.entries(LEVELS).map(([k, v]) =>
         h('button', { 'aria-pressed': String(L.level === k), title: v.desc, onclick: () => { L.level = k; save(); renderStep(); } }, v.name))),
@@ -466,7 +468,7 @@
           h('button', { class: 'ghost', disabled: idx === 0, onclick: () => { idx--; player.stop(); drawItem(); } }, '← 上一題'),
           idx < items.length - 1
             ? h('button', { class: 'primary', onclick: () => { idx++; player.stop(); drawItem(); } }, '下一題 →')
-            : h('button', { class: 'primary', onclick: () => goStep(3) }, '聽打完成，下一步 →')),
+            : h('button', { class: 'primary', onclick: () => goStep(4) }, '聽打完成，下一步 →')),
       );
       showResult();
       if (rec.hinted) reveal();
@@ -474,11 +476,11 @@
     drawItem();
   }
 
-  /* ================= 4 注意單字 ================= */
+  /* ================= 3 注意單字 ================= */
   function stepNotice(box) {
     const T = D.targets;
-    box.append(h('div', { class: 'card' }, h('h2', {}, '4. 注意單字'),
-      h('p', {}, '先從句子猜意思，再回答兩個是非題確認，最後翻開字卡。')));
+    box.append(h('div', { class: 'card' }, h('h2', {}, '3. 注意單字'),
+      h('p', {}, '先從句子猜意思，再回答兩個是非題確認，最後翻開字卡，把它加入你的詞彙本。')));
     if (!T.length) { box.append(h('p', { class: 'empty' }, '這課沒有目標詞。')); return; }
     L.noticeIdx = Math.min(L.noticeIdx || 0, T.length - 1);
     const area = h('div', { class: 'card' });
@@ -527,15 +529,37 @@
         h('button', { class: 'ghost', disabled: L.noticeIdx === 0, onclick: () => { L.noticeIdx--; save(); player.stop(); draw(); } }, '← 上一個'),
         L.noticeIdx < T.length - 1
           ? h('button', { class: 'primary', onclick: () => { L.noticeIdx++; save(); player.stop(); draw(); } }, '下一個 →')
-          : h('button', { class: 'primary', onclick: () => goStep(4) }, '全部看完，下一步 →')));
+          : h('button', { class: 'primary', onclick: () => goStep(3) }, '全部看完，下一步：聽打 →')));
       area.replaceChildren(...parts);
     };
     draw();
   }
 
+  function inNotebook(t) { return S.notebook.find(n => n.id === D.lesson.id + ':' + t.id); }
+  function addToNotebook(t) {
+    if (inNotebook(t)) return;
+    const today = SV.today();
+    S.notebook.push({ id: D.lesson.id + ':' + t.id, lesson: D.lesson.id, lessonTitle: D.lesson.title, target: t.id, text: t.lemma || t.text, surface: t.text,
+      zh: t.zh, pos: t.pos, en_def: t.en_def, collocations: t.collocations || [], register: t.register, example_new: t.example_new,
+      sentence: t.sentenceText, video: null, start: t.start, end: t.end, sStart: t.sentenceStart, sEnd: t.sentenceEnd,
+      my_example: '', addedAt: today, stage: 0, due: SV.nextDue(today, 0), history: [] });
+    save(); SV.toast(`已加入「${t.lemma || t.text}」`);
+  }
+  function notebookBtn(t) {
+    const b = h('button', {});
+    const paint = () => {
+      const on = !!inNotebook(t);
+      b.className = on ? 'ghost' : 'primary'; b.disabled = on;
+      b.textContent = on ? '✅ 已在詞彙本' : '＋ 加入我的詞彙本';
+    };
+    b.addEventListener('click', () => { addToNotebook(t); paint(); });
+    paint(); return b;
+  }
   function flashcard(t) {
+    const lem = t.lemma || t.text;
     return h('div', { class: 'flashcard' },
-      h('div', { class: 'head' }, h('span', { class: 'term en' }, t.text), h('span', { class: 'muted' }, t.pos || ''),
+      h('div', { class: 'head' }, h('span', { class: 'term en' }, lem), h('span', { class: 'muted' }, t.pos || ''),
+        lem !== t.text ? h('span', { class: 'small muted en' }, `（影片裡：${t.text}）`) : null,
         t.register ? h('span', { class: 'reg ' + t.register }, t.register) : null,
         h('span', { class: 'grow' }),
         h('button', { onclick: () => player.play(t.start, t.end) }, '▶ 只聽詞塊'),
@@ -545,107 +569,17 @@
         h('dt', {}, '英文解釋'), h('dd', { class: 'en' }, t.en_def || '—'),
         h('dt', {}, '常見搭配'), h('dd', { class: 'en' }, (t.collocations || []).filter(Boolean).join('・') || '—'),
         h('dt', {}, '在段子裡'), h('dd', {}, t.role_in_joke || '—'),
-        h('dt', {}, '換個情境'), h('dd', { class: 'en' }, t.example_new || '—')));
+        h('dt', {}, '換個情境'), h('dd', { class: 'en' }, t.example_new || '—')),
+      h('div', { class: 'row', style: 'margin-top:.6rem' }, notebookBtn(t)));
   }
 
-  /* ================= 5 記錄 ================= */
-  function stepRecord(box) {
-    box.append(h('div', { class: 'card' }, h('h2', {}, '5. 記錄到我的詞彙本'),
-      h('p', {}, '每個詞塊都要自己寫一句例句才能加入。寫跟自己生活有關的句子最好記！')));
-    for (const t of D.targets) {
-      const nid = D.lesson.id + ':' + t.id;
-      const existing = S.notebook.find(n => n.id === nid);
-      const ta = h('textarea', { class: 'en', rows: 2, value: existing ? existing.my_example : '', placeholder: t.example_new ? `例如：${t.example_new}` : '' });
-      const status = h('p', { class: 'small' });
-      const btn = h('button', { class: existing ? '' : 'primary' }, existing ? '更新例句' : '＋ 加入我的詞彙本');
-      const check = () => {
-        const v = ta.value.trim();
-        btn.disabled = !v;
-        status.className = 'small ' + (v && !SV.usesTarget(v, t.text) ? 'warn' : 'muted');
-        status.textContent = !v ? '寫一句例句才能加入。' : SV.usesTarget(v, t.text) ? '✓ 句子裡有用到這個詞塊。' : `提醒：好像沒看到「${t.text}」（時態、人稱變化也可以）。`;
-      };
-      ta.addEventListener('input', check); check();
-      btn.addEventListener('click', () => {
-        const v = ta.value.trim(); if (!v) return;
-        const cur = S.notebook.find(n => n.id === nid);
-        if (cur) { cur.my_example = v; SV.toast('已更新例句'); }
-        else {
-          const today = SV.today();
-          S.notebook.push({ id: nid, lesson: D.lesson.id, lessonTitle: D.lesson.title, target: t.id, text: t.text, zh: t.zh, pos: t.pos,
-            en_def: t.en_def, collocations: t.collocations || [], register: t.register, example_new: t.example_new,
-            sentence: t.sentenceText, video: null, start: t.start, end: t.end, sStart: t.sentenceStart, sEnd: t.sentenceEnd,
-            my_example: v, addedAt: today, stage: 0, due: SV.nextDue(today, 0), history: [] });
-          SV.toast(`已加入「${t.text}」`);
-        }
-        save(); btn.textContent = '更新例句'; btn.className = ''; badge.textContent = '✅ 已在詞彙本';
-      });
-      const badge = h('span', { class: 'okmsg small' }, existing ? '✅ 已在詞彙本' : '');
-      box.append(h('div', { class: 'card' },
-        h('div', { class: 'row' }, h('b', { class: 'en', style: 'font-size:1.2rem' }, t.text), h('span', { class: 'muted' }, t.zh || ''), h('span', { class: 'grow' }), badge),
-        ta, status, btn));
-    }
-  }
-
-  /* ================= 6 產出 ================= */
-  function stepProduction(box) {
-    const P = L.production = L.production || {};
-    const s = D.byId[D.lesson.rewrite_sentence] || D.byId[(D.lesson.key_sentences || [])[0]] || (D.targets[0] && D.byId[D.targets[0].sentence]) || D.sentences[0];
-    const play = () => player.play(s.start, s.end);
-    spaceAction = play;
-
-    // ① 改寫聽寫
-    const c1 = h('div', { class: 'card' });
-    const draw1 = () => {
-      const ta = h('textarea', { class: 'en', rows: 2, value: P.dictated || '', placeholder: '先把這句聽打出來…', spellcheck: false,
-        oninput: e => { P.dictated = e.target.value; save(); } });
-      const parts = [h('h2', {}, '6. 產出'), h('h3', {}, '① 改寫聽寫'),
-        h('p', {}, '先把這句聽打出來，再把它改寫成「關於你自己」的版本。'),
-        h('div', { class: 'row' }, playBtn('播放', play), h('button', { onclick: () => player.play(prevSentence(s).start, s.end) }, '⏪ 從前一句開始播')),
-        ta,
-        h('div', { class: 'row', style: 'margin-top:.5rem' },
-          h('button', { class: 'primary', onclick: () => { P.dictated = ta.value; P.checked = true; P.dictScore = Compare.compare(s.text, ta.value).score; save(); draw1(); } }, '✓ 檢查'),
-          h('button', { class: 'ghost', onclick: () => { P.hinted = true; P.checked = true; save(); draw1(); } }, '看答案'))];
-      if (P.checked) {
-        const r = Compare.compare(s.text, P.dictated || '');
-        parts.push(h('div', { class: 'result en' }, Compare.render(r)));
-        if (P.hinted) parts.push(h('div', { class: 'answer en' }, '原句：', s.text));
-        parts.push(h('label', { class: 'field' }, h('span', {}, '改寫成關於你自己的版本（保留句型，換掉內容）'),
-          h('textarea', { class: 'en', rows: 2, value: P.rewrite || '', placeholder: 'e.g. I ended up on a date with my math teacher\'s son.',
-            oninput: e => { P.rewrite = e.target.value; save(); } })));
-      }
-      c1.replaceChildren(...parts);
-    };
-    draw1();
-
-    // ② 小段子
-    const c2 = h('div', { class: 'card' });
-    const chips = h('div', { class: 'chips en' });
-    const info = h('p', { class: 'small' });
-    const ta2 = h('textarea', { class: 'en', rows: 5, value: P.joke || '', placeholder: 'Write 2–4 sentences. Use at least 3 target phrases!' });
-    const refresh = () => {
-      P.joke = ta2.value;
-      const used = D.targets.filter(t => SV.usesTarget(P.joke, t.text));
-      P.targets_used = used.map(t => t.id); save();
-      chips.replaceChildren(...D.targets.map(t => h('span', { class: 'chip' + (used.includes(t) ? ' ok' : '') }, (used.includes(t) ? '✓ ' : '') + t.text)));
-      const n = (P.joke.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).filter(x => x.trim()).length;
-      info.className = 'small ' + (used.length >= 3 && n >= 2 && n <= 4 ? 'okmsg' : 'muted');
-      info.textContent = `已用 ${used.length} 個目標詞（至少 3 個）・${n} 句（2–4 句）` + (used.length >= 3 && n >= 2 && n <= 4 ? ' ✓ 達成！' : '');
-    };
-    ta2.addEventListener('input', refresh);
-    c2.append(h('h3', {}, '② 寫你自己的小段子'),
-      h('p', {}, '用至少 3 個目標詞塊寫 2–4 句的小段子。可以是真的、誇張的或完全虛構的，好笑最重要！'),
-      chips, ta2, info);
-    refresh();
-    box.append(c1, c2);
-  }
-
-  /* ================= 7 自評與結果 ================= */
+  /* ================= 5 自評與結果 ================= */
   function stepResults(box) {
     const sum = SV.summarizeLesson(L);
     const pct = v => v == null ? '—' : Math.round(v * 100) + '%';
     const added = S.notebook.filter(n => n.lesson === D.lesson.id).length;
     box.append(h('div', { class: 'card' },
-      h('h2', {}, '7. 自評與結果'),
+      h('h2', {}, '5. 自評與結果'),
       h('div', {},
         h('span', { class: 'stat' }, h('b', {}, pct(sum.accuracy)), '聽打正確率'),
         h('span', { class: 'stat' }, h('b', {}, sum.total), '聽打字數'),

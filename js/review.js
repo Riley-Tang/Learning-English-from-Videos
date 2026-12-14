@@ -4,6 +4,11 @@
   const { h, $ } = SV;
   const S = SV.loadState();
   const save = () => SV.saveState(S);
+  // 舊的詞彙本：詞塊改成字典形（動詞原形），原文另外保留
+  if (S.notebook.some(n => n.surface == null)) {
+    for (const n of S.notebook) if (n.surface == null) { n.surface = n.text; n.text = Levels.lemma(n.text) || n.text; }
+    save();
+  }
   const app = $('#app');
   const filter = { lesson: '', level: '', q: '' };
   const TYPES = ['listen', 'colloc', 'dictate', 'zh2en'];
@@ -39,14 +44,14 @@
       const q = filter.q.toLowerCase();
       const items = S.notebook.filter(n => (!filter.lesson || n.lesson === filter.lesson) && (!filter.level || levelOf(n) === filter.level)
         && (!q || [n.text, n.zh, n.my_example].join(' ').toLowerCase().includes(q)));
-      listBox.replaceChildren(...(items.length ? items.map(card) : [h('p', { class: 'empty' }, S.notebook.length ? '沒有符合條件的詞塊。' : '詞彙本還是空的。到「學生練習」的第 5 步把詞塊加進來吧！')]));
+      listBox.replaceChildren(...(items.length ? items.map(card) : [h('p', { class: 'empty' }, S.notebook.length ? '沒有符合條件的詞塊。' : '詞彙本還是空的。到「學生練習」第 3 步「注意單字」翻開字卡，把詞塊加進來吧！')]));
     };
     const card = n => h('div', { class: 'card' },
       h('div', { class: 'row' }, h('b', { class: 'en', style: 'font-size:1.25rem' }, n.text), h('span', {}, n.zh || ''),
         n.register ? h('span', { class: 'reg ' + n.register }, n.register) : null, h('span', { class: 'grow' }),
         h('span', { class: 'chip' + (n.stage >= SV.SRS_DAYS.length ? ' ok' : '') }, SV.SRS_LABEL[Math.min(n.stage, 4)]),
         h('span', { class: 'small muted' }, n.stage >= SV.SRS_DAYS.length ? '已完成 4 次複習' : `下次複習：${n.due}`)),
-      h('p', { class: 'en' }, '✍ ', n.my_example),
+      n.my_example ? h('p', { class: 'en' }, '✍ ', n.my_example) : null,
       h('p', { class: 'small muted en' }, '🎬 ', n.sentence, n.collocations && n.collocations.length ? `　｜　${n.collocations.join('・')}` : ''),
       h('div', { class: 'row' },
         h('button', { onclick: () => playItem(n, false) }, '▶ 詞塊'), h('button', { onclick: () => playItem(n) }, '▶ 原句'),
@@ -135,7 +140,7 @@
       record(result, type);
       fb.replaceChildren(h('p', { class: result === 'ok' ? 'okmsg' : result === 'soso' ? '' : 'warn' }, msg),
         h('div', { class: 'flashcard' }, h('div', { class: 'head' }, h('span', { class: 'term en' }, n.text), h('span', {}, n.zh || '')),
-          h('p', { class: 'en' }, '🎬 ', n.sentence), h('p', { class: 'en' }, '✍ ', n.my_example)),
+          h('p', { class: 'en' }, '🎬 ', n.sentence), n.my_example ? h('p', { class: 'en' }, '✍ ', n.my_example) : null),
         h('div', { class: 'nav-bottom' }, h('span'), h('button', { class: 'primary big', onclick: next }, i < total ? '下一題 →' : '看結果 →')));
     };
     const play = () => playItem(n);

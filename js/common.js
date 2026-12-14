@@ -109,7 +109,7 @@ SV.prepareLesson = function (lesson, transcript) {
   const targets = (lesson.targets || []).filter(t => byId[t.sentence] && !excluded.has(t.sentence)).map(t => {
     const s = byId[t.sentence];
     const [a, b] = t.word_range;
-    return { ...t, start: s.words[a].start, end: s.words[b].end, sentenceText: s.text, sentenceStart: s.start, sentenceEnd: s.end };
+    return { ...t, lemma: t.lemma || (window.Levels ? Levels.lemma(t.text) : t.text), start: s.words[a].start, end: s.words[b].end, sentenceText: s.text, sentenceStart: s.start, sentenceEnd: s.end };
   });
   return { lesson, transcript, sentences, byId, targets, video: transcript.video };
 };
@@ -205,13 +205,13 @@ SV.toCSV = function (rows) {
 SV.SELF_ITEMS = [
   ['understand_joke', '我聽得懂笑點'],
   ['dictate_targets', '我能聽寫出目標詞'],
-  ['use_words', '我能用新詞造句'],
+  ['use_words', '我記得新詞塊的意思'],
 ];
 /** 一位學生、每份課程一列 */
 SV.exportStudentCSV = function (state) {
   const st = state.student;
   const head = ['姓名', '班級', '座號', '課程', '聽打難度', '聽打正確率(%)', '聽打字數', '接近', '錯/漏', '看答案次數',
-    '理解題正確率(%)', 'CCQ正確率(%)', '最常錯的詞', ...SV.SELF_ITEMS.map(x => '自評:' + x[1]), '加入詞彙本', '預測', '改寫句', '小段子', '完成時間'];
+    '理解題正確率(%)', 'CCQ正確率(%)', '最常錯的詞', ...SV.SELF_ITEMS.map(x => '自評:' + x[1]), '加入詞彙本', '預測', '完成時間'];
   const rows = [head];
   for (const [lid, L] of Object.entries(state.lessons)) {
     const sum = SV.summarizeLesson(L);
@@ -220,7 +220,7 @@ SV.exportStudentCSV = function (state) {
       (L.gist && L.gist.score != null) ? Math.round(L.gist.score * 100) : '', sum.ccqRate == null ? '' : Math.round(sum.ccqRate * 100), sum.topMissed.slice(0, 3).map(x => x[0]).join(' / '),
       ...SV.SELF_ITEMS.map(x => ({ yes: 'yes', soso: 'so-so', no: 'no' }[(L.self || {})[x[0]]] || '')),
       state.notebook.filter(n => n.lesson === lid).length,
-      L.prediction || '', (L.production || {}).rewrite || '', (L.production || {}).joke || '', L.completedAt || '']);
+      L.prediction || '', L.completedAt || '']);
   }
   const name = `${st.class || 'class'}-${st.seat || ''}-${st.name || 'student'}-${SV.today()}.csv`.replace(/[\\/:*?"<>|\s]+/g, '_');
   SV.download(name, SV.toCSV(rows), 'text/csv');
@@ -256,10 +256,17 @@ SV.targetRegex = function (text) {
   const parts = text.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean).map(w => {
     if (/^(a|an|the)$/.test(w)) return null;          // 冠詞可換成其他字或省略
     if (IRREG[w]) return `(?:${IRREG[w]})`;
-    let stem = w.replace(/(ing|ed|es|s)$/, '');
-    if (stem.length < 3) stem = w;
+    const IRR = (typeof Levels !== 'undefined' && Levels.IRR) || {};
+    const base = IRR[w] || w;
+    const irr = Object.keys(IRR).filter(k => IRR[k] === base && k !== w);   // 不規則變化（kept/keep、was/be…）
+    if (base === 'be') return '(?:be|is|are|am|was|were|been|being)';
+    let stem = base.replace(/(ing|ed|es|s)$/, '');
+    if (stem.length < 3) stem = base;
     stem = stem.replace(/(.)\1$/, '$1').replace(/e$/, '');
-    return stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "[a-z']*";
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let re = /[^aeiou]y$/.test(stem) ? esc(stem.slice(0, -1)) + "(?:y|i)[a-z']*" : esc(stem) + "[a-z']*";   // try → tried / tries
+    const alts = [re, ...[w, ...irr].filter(x => x !== base).map(esc)];
+    return alts.length > 1 ? `(?:${alts.join('|')})` : re;
   });
   while (parts.length && parts[parts.length - 1] === null) parts.pop();
   let src = '';

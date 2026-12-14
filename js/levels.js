@@ -40,5 +40,28 @@ const Levels = (() => {
   }
   /** 一個詞塊裡最高的級別 */
   const ofPhrase = text => String(text || '').split(/\s+/).map(of).filter(Boolean).reduce((a, b) => Math.max(a, b), 0) || null;
-  return { of, ofPhrase };
+  /* 詞塊的字典形：只把（第一個字的）動詞的時態、第三人稱 -s 還原成原形（-ing 不動，因為常是固定搭配，如 keep telling） */
+  const AMBIG = new Set(['left', 'saw', 'rose', 'felt', 'found', 'lay', 'ground', 'better', 'best', 'worse', 'worst', 'children', 'men', 'women', 'people', 'feet', 'teeth', 'mice']);
+  const KEEP = new Set(['this', 'his', 'its', 'us', 'yes', 'bus', 'gas', 'plus', 'thus', 'always', 'perhaps', 'news', 'series', 'species', 'means', 'needed', 'used', 'supposed']);
+  function lemmaWord(tok) {
+    const m = String(tok).match(/^([^A-Za-z]*)([A-Za-z']+)([^A-Za-z]*)$/);
+    if (!m) return tok;
+    const raw = m[2], w = raw.toLowerCase();
+    if (w.includes("'") || KEEP.has(w) || raw === 'I') return tok;
+    let base = null;
+    if (IRR[w] && !AMBIG.has(w)) base = IRR[w];
+    else if (!CEEC_LEVELS[w] && w.length > 3) {
+      const c = [];
+      if (/ied$/.test(w) || /ies$/.test(w)) c.push(w.slice(0, -3) + 'y');
+      if (/ed$/.test(w)) { if (/([b-df-hj-np-tv-z])\1ed$/.test(w)) c.push(w.slice(0, -3)); c.push(w.slice(0, -1), w.slice(0, -2)); }
+      if (/(ss|sh|ch|x|z|o)es$/.test(w)) c.push(w.slice(0, -2));
+      if (/[^s]s$/.test(w)) c.push(w.slice(0, -1));
+      base = c.find(x => CEEC_LEVELS[x]) || null;
+    }
+    if (!base) return CEEC_LEVELS[w] ? m[1] + w + m[3] : tok;   // 句首大寫的一般字改小寫
+    return m[1] + base + m[3];
+  }
+  // 只還原第一個字（詞塊的動詞通常在最前面；後面的 has changed、talk for hours 不動）
+  const lemma = text => String(text || '').trim().split(/\s+/).map((w, i) => i === 0 ? lemmaWord(w) : w).join(' ').replace(/[.,!?;:]+$/, '');
+  return { of, ofPhrase, lemma, IRR };
 })();
