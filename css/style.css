@@ -62,7 +62,7 @@ label.field > span { display: block; font-weight: 600; font-size: .9rem; margin-
 .video-wrap { position: relative; background: #000; border-radius: var(--radius); overflow: hidden; }
 .video-wrap video { width: 100%; display: block; max-height: 68vh; background: #000; }
 .caption {
-  position: absolute; left: 50%; bottom: max(7%, 52px); transform: translateX(-50%); width: max-content; max-width: 96%;
+  position: absolute; left: 50%; bottom: max(8%, 64px); transform: translateX(-50%); width: max-content; max-width: 96%;
   background: rgba(0,0,0,.55); color: #fff; padding: .05rem .6rem; border-radius: 5px; text-align: center; pointer-events: none;
   font-size: clamp(12px, 1.45vw, 19px); line-height: 1.3;
 }
